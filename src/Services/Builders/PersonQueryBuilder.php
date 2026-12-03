@@ -4,18 +4,28 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Services\Builders;
 
+use Harvardartmuseums\HamAPI\DTOs\Person;
 use Harvardartmuseums\HamAPI\Services\QueryBuilder;
 
+/**
+ * The /person endpoint has no filter parameters of its own, so these filters
+ * are expressed as Lucene clauses in `q` (see QueryBuilder::whereField()).
+ */
+/**
+ * @extends QueryBuilder<Person>
+ */
 class PersonQueryBuilder extends QueryBuilder
 {
     protected string $endpoint = 'person';
 
+    protected string $recordClass = Person::class;
+
     /**
-     * Filter by person name.
+     * Filter by person name (display name).
      */
     public function name(string $name): static
     {
-        return $this->where('name', $name);
+        return $this->whereField('displayname', $name);
     }
 
     /**
@@ -23,7 +33,7 @@ class PersonQueryBuilder extends QueryBuilder
      */
     public function displayName(string $displayName): static
     {
-        return $this->where('displayname', $displayName);
+        return $this->whereField('displayname', $displayName);
     }
 
     /**
@@ -31,7 +41,7 @@ class PersonQueryBuilder extends QueryBuilder
      */
     public function birthPlace(string $birthPlace): static
     {
-        return $this->where('birthplace', $birthPlace);
+        return $this->whereField('birthplace', $birthPlace);
     }
 
     /**
@@ -39,17 +49,17 @@ class PersonQueryBuilder extends QueryBuilder
      */
     public function deathPlace(string $deathPlace): static
     {
-        return $this->where('deathplace', $deathPlace);
+        return $this->whereField('deathplace', $deathPlace);
     }
 
     /**
-     * Filter by role.
+     * Filter by role (e.g. "Artist").
      *
      * @param string|array<string> $role
      */
     public function role(string|array $role): static
     {
-        return $this->where('role', $role);
+        return $this->whereField('roles.role', $role);
     }
 
     /**
@@ -57,7 +67,7 @@ class PersonQueryBuilder extends QueryBuilder
      */
     public function gender(string $gender): static
     {
-        return $this->where('gender', $gender);
+        return $this->whereField('gender', $gender);
     }
 
     /**
@@ -67,7 +77,7 @@ class PersonQueryBuilder extends QueryBuilder
      */
     public function culture(string|array $culture): static
     {
-        return $this->where('culture', $culture);
+        return $this->whereField('culture', $culture);
     }
 
     /**
@@ -75,39 +85,15 @@ class PersonQueryBuilder extends QueryBuilder
      */
     public function personId(int $personId): static
     {
-        return $this->where('personid', $personId);
+        return $this->where('id', $personId);
     }
 
     /**
-     * Filter by ULAN ID.
-     */
-    public function ulanId(string $ulanId): static
-    {
-        return $this->where('ulanid', $ulanId);
-    }
-
-    /**
-     * Filter by VIAF ID.
-     */
-    public function viafId(string $viafId): static
-    {
-        return $this->where('viafid', $viafId);
-    }
-
-    /**
-     * Filter by Wikipedia ID.
-     */
-    public function wikipediaId(string $wikipediaId): static
-    {
-        return $this->where('wikipediaid', $wikipediaId);
-    }
-
-    /**
-     * Filter by object count range.
+     * Filter by object count range (inclusive).
      */
     public function objectCountRange(int $min, int $max): static
     {
-        return $this->where('objectcount', $min . '-' . $max);
+        return $this->whereFieldBetween('objectcount', $min, $max);
     }
 
     /**
@@ -115,25 +101,15 @@ class PersonQueryBuilder extends QueryBuilder
      */
     public function minObjectCount(int $count): static
     {
-        return $this->where('objectcount', $count . '-');
+        return $this->whereFieldBetween('objectcount', $count, null);
     }
 
     /**
-     * Filter by date range.
+     * People whose life dates overlap the given years.
      */
     public function dateRange(int $yearStart, int $yearEnd): static
     {
-        return $this->where('yearmade', $yearStart . '-' . $yearEnd);
-    }
-
-    /**
-     * Get all records matching the current query.
-     * Override to use 'people' instead of 'persons'.
-     *
-     * @return array<string, mixed>
-     */
-    public function get(): array
-    {
-        return $this->client->people($this->parameters);
+        return $this->whereFieldBetween('datebegin', null, $yearEnd)
+            ->whereFieldBetween('dateend', $yearStart, null);
     }
 }

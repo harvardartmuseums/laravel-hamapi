@@ -15,15 +15,7 @@ class ClassificationQueryBuilder extends QueryBuilder
      */
     public function name(string $name): static
     {
-        return $this->where('name', $name);
-    }
-
-    /**
-     * Filter by parent classification.
-     */
-    public function parent(string $parent): static
-    {
-        return $this->where('parent', $parent);
+        return $this->whereField('name', $name);
     }
 
     /**
@@ -31,7 +23,7 @@ class ClassificationQueryBuilder extends QueryBuilder
      */
     public function objectCountRange(int $min, int $max): static
     {
-        return $this->where('objectcount', $min . '-' . $max);
+        return $this->whereFieldBetween('objectcount', $min, $max);
     }
 
     /**
@@ -39,6 +31,6 @@ class ClassificationQueryBuilder extends QueryBuilder
      */
     public function minObjectCount(int $count): static
     {
-        return $this->where('objectcount', $count . '-');
+        return $this->whereFieldBetween('objectcount', $count, null);
     }
 }

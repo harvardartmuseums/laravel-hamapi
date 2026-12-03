@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace Harvardartmuseums\HamAPI\Services;
 
 use Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface;
+use Harvardartmuseums\HamAPI\DTOs\ApiResponse;
 use Harvardartmuseums\HamAPI\Exceptions\ApiKeyMissingException;
 use Harvardartmuseums\HamAPI\Exceptions\ApiRequestException;
+use Harvardartmuseums\HamAPI\Exceptions\RecordNotFoundException;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Cache;
@@ -15,10 +18,10 @@ use Illuminate\Support\Facades\Log;
 
 class HamApiClient implements HamApiClientInterface
 {
-    private PendingRequest $httpClient;
     private array $config;
     private string $apiKey;
     private string $baseUrl;
+    private bool $exposeApiKey;
 
     /**
      * Create a new API client instance.
@@ -30,29 +33,66 @@ class HamApiClient implements HamApiClientInterface
         $this->config = $config;
         $this->apiKey = $config['api_key'] ?? '';
         $this->baseUrl = rtrim($config['base_url'] ?? 'https://api.harvardartmuseums.org', '/');
+        $this->exposeApiKey = (bool) ($config['expose_api_key'] ?? false);
 
         if (empty($this->apiKey)) {
             throw new ApiKeyMissingException();
         }
-
-        $this->initializeHttpClient();
     }
 
     /**
-     * Initialize the HTTP client with default configuration.
+     * Build a fresh HTTP request for each call.
+     *
+     * Building per request (rather than once in the constructor) keeps the
+     * singleton safe in long-running workers and lets Http::fake() registered
+     * after the client was resolved take effect.
      */
-    private function initializeHttpClient(): void
+    private function http(): PendingRequest
     {
-        $this->httpClient = Http::baseUrl($this->baseUrl)
+        return Http::baseUrl($this->baseUrl)
             ->timeout($this->config['request']['timeout'] ?? 30)
             ->retry(
-                $this->config['request']['retry_times'] ?? 3,
-                $this->config['request']['retry_delay'] ?? 100
+                (int) ($this->config['request']['retry_times'] ?? 3),
+                (int) ($this->config['request']['retry_delay'] ?? 100),
+                fn (\Throwable $e): bool => self::isTransient($e),
+                false
             )
             ->withHeaders([
                 'Accept' => 'application/json',
                 'User-Agent' => 'Laravel HAM API Client',
             ]);
+    }
+
+    /**
+     * Return a copy of this client that always hits the API, skipping the cache.
+     *
+     * Use this for sync/refresh jobs where stale responses are not acceptable.
+     */
+    public function withoutCache(): static
+    {
+        $clone = clone $this;
+        $clone->config['cache']['enabled'] = false;
+
+        return $clone;
+    }
+
+    /**
+     * Only connection failures, rate limiting and server errors are worth retrying.
+     * Validation (400), auth (401/403) and not-found (404) errors never succeed on retry.
+     */
+    private static function isTransient(\Throwable $e): bool
+    {
+        if ($e instanceof ConnectionException) {
+            return true;
+        }
+
+        if ($e instanceof RequestException) {
+            $status = $e->response->status();
+
+            return $status === 429 || $status >= 500;
+        }
+
+        return false;
     }
 
     /**
@@ -314,6 +354,30 @@ class HamApiClient implements HamApiClientInterface
     /**
      * {@inheritdoc}
      */
+    public function images(array $params = []): array
+    {
+        return $this->getCollection('image', $params);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function image(int|string $id, array $params = []): array
+    {
+        return $this->getResource('image', $id, $params);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function similar(string $endpoint, int|string $id, array $params = []): array
+    {
+        return $this->makeRequest(trim($endpoint, '/') . '/' . rawurlencode((string) $id) . '/similar', $params);
+    }
+
+    /**
+     * {@inheritdoc}
+     */
     public function get(string $endpoint, array $params = []): array
     {
         return $this->makeRequest($endpoint, $params);
@@ -389,42 +453,82 @@ class HamApiClient implements HamApiClientInterface
      */
     private function executeRequest(string $endpoint, array $params): array
     {
-        try {
-            $this->logRequest($endpoint, $params);
+        $url = $this->requestUrl($endpoint, $params);
 
-            $response = $this->httpClient->get($endpoint, $params);
+        try {
+            $this->logRequest($endpoint, $params, $url);
+
+            $response = $this->http()->get($endpoint, $params);
             
             // Check if response was successful - throw exception if not
             // This ensures exceptions are thrown even with HTTP fakes
             if (! $response->successful()) {
-                $this->logError($endpoint, new RequestException($response));
+                $this->logError($endpoint, new RequestException($response), $url);
 
-                throw new ApiRequestException(
+                $exceptionClass = $response->status() === 404 ? RecordNotFoundException::class : ApiRequestException::class;
+
+                throw new $exceptionClass(
                     'HAM API request failed: HTTP request returned status code ' . $response->status(),
                     $response->status(),
-                    $response->body()
+                    $response->body(),
+                    null,
+                    $url
                 );
             }
 
             $data = $response->json();
 
+            if (! is_array($data)) {
+                // Section requests (e.g. object/1/title) can return a bare scalar.
+                $data = ['value' => $data];
+            }
+
+            // The API reports most failures (not found, restricted records,
+            // invalid queries, result window exceeded) with HTTP 200 and an
+            // {"error": "...", "status": N} body.
+            if (isset($data['error']) && ! isset($data['records'])) {
+                $status = (int) ($data['status'] ?? 500);
+                $message = 'HAM API request failed: ' . (is_string($data['error']) ? $data['error'] : json_encode($data['error']));
+                $exceptionClass = $status === 404 ? RecordNotFoundException::class : ApiRequestException::class;
+
+                $this->logError($endpoint, new \RuntimeException($message), $url, $status);
+
+                throw new $exceptionClass($message, $status, $response->body(), null, $url);
+            }
+
+            // The API echoes the request (key included) in its paging links.
+            if (! $this->exposeApiKey) {
+                foreach (['next', 'prev'] as $link) {
+                    if (isset($data['info'][$link]) && is_string($data['info'][$link])) {
+                        $data['info'][$link] = ApiResponse::withoutApiKey($data['info'][$link]);
+                    }
+                }
+            }
+
             $this->logResponse($endpoint, $response->status(), $data);
 
             return $data;
+        } catch (ApiRequestException $e) {
+            throw $e;
         } catch (RequestException $e) {
-            $this->logError($endpoint, $e);
+            $this->logError($endpoint, $e, $url);
 
             throw new ApiRequestException(
                 'HAM API request failed: ' . $e->getMessage(),
                 $e->response->status(),
-                $e->response->body()
+                $e->response->body(),
+                $e,
+                $url
             );
         } catch (\Exception $e) {
-            $this->logError($endpoint, $e);
+            $this->logError($endpoint, $e, $url);
 
             throw new ApiRequestException(
                 'Unexpected error during HAM API request: ' . $e->getMessage(),
-                0
+                0,
+                null,
+                $e,
+                $url
             );
         }
     }
@@ -445,7 +549,7 @@ class HamApiClient implements HamApiClientInterface
             '%s:%s:%s',
             $prefix,
             $endpoint,
-            md5(json_encode($params))
+            md5((string) json_encode($params))
         );
     }
 
@@ -455,7 +559,7 @@ class HamApiClient implements HamApiClientInterface
      * @param string $endpoint
      * @param array<string, mixed> $params
      */
-    private function logRequest(string $endpoint, array $params): void
+    private function logRequest(string $endpoint, array $params, string $url): void
     {
         if (!($this->config['logging']['enabled'] ?? true)) {
             return;
@@ -464,8 +568,26 @@ class HamApiClient implements HamApiClientInterface
         Log::channel($this->config['logging']['channel'] ?? 'stack')
             ->debug('HAM API Request', [
                 'endpoint' => $endpoint,
-                'params' => $params,
+                'url' => $url,
+                'params' => $this->exposeApiKey ? $params : array_diff_key($params, ['apikey' => true]),
             ]);
+    }
+
+    /**
+     * The full request URL for logs and exceptions; the key is only
+     * included when expose_api_key is enabled.
+     *
+     * @param array<string, mixed> $params
+     */
+    private function requestUrl(string $endpoint, array $params): string
+    {
+        if (! $this->exposeApiKey) {
+            $params = array_diff_key($params, ['apikey' => true]);
+        }
+
+        $query = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+
+        return $this->baseUrl . '/' . ltrim($endpoint, '/') . ($query !== '' ? '?' . $query : '');
     }
 
     /**
@@ -495,7 +617,7 @@ class HamApiClient implements HamApiClientInterface
      * @param string $endpoint
      * @param \Exception $exception
      */
-    private function logError(string $endpoint, \Exception $exception): void
+    private function logError(string $endpoint, \Exception $exception, ?string $url = null, ?int $status = null): void
     {
         if (!($this->config['logging']['enabled'] ?? true)) {
             return;
@@ -503,15 +625,21 @@ class HamApiClient implements HamApiClientInterface
 
         $context = [
             'endpoint' => $endpoint,
+            'url' => $url,
             'message' => $exception->getMessage(),
         ];
 
         if ($exception instanceof RequestException) {
-            $context['status_code'] = $exception->response->status();
+            $status = $exception->response->status();
             $context['response_body'] = $exception->response->body();
         }
 
+        if ($status !== null) {
+            $context['status_code'] = $status;
+        }
+
+        // A missing record is routine (e.g. a stale link), not an error.
         Log::channel($this->config['logging']['channel'] ?? 'stack')
-            ->error('HAM API Error', $context);
+            ->log($status === 404 ? 'warning' : 'error', 'HAM API Error', $context);
     }
 }

@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Services\Builders;
 
+use Harvardartmuseums\HamAPI\DTOs\Exhibition;
 use Harvardartmuseums\HamAPI\Services\QueryBuilder;
 
+/**
+ * @extends QueryBuilder<Exhibition>
+ */
 class ExhibitionQueryBuilder extends QueryBuilder
 {
     protected string $endpoint = 'exhibition';
+
+    protected string $recordClass = Exhibition::class;
 
     /**
      * Filter by title.
      */
     public function title(string $title): static
     {
-        return $this->where('title', $title);
+        return $this->whereField('title', $title);
     }
 
     /**
@@ -41,7 +47,7 @@ class ExhibitionQueryBuilder extends QueryBuilder
      */
     public function beginDate(string $date): static
     {
-        return $this->where('begindate', $date);
+        return $this->whereField('begindate', $date);
     }
 
     /**
@@ -49,7 +55,7 @@ class ExhibitionQueryBuilder extends QueryBuilder
      */
     public function endDate(string $date): static
     {
-        return $this->where('enddate', $date);
+        return $this->whereField('enddate', $date);
     }
 
     /**
@@ -57,7 +63,9 @@ class ExhibitionQueryBuilder extends QueryBuilder
      */
     public function dateRange(string $startDate, string $endDate): static
     {
-        return $this->beginDate($startDate)->endDate($endDate);
+        // Exhibitions overlapping [start, end].
+        return $this->whereFieldBetween('begindate', null, $endDate)
+            ->whereFieldBetween('enddate', $startDate, null);
     }
 
     /**
@@ -85,24 +93,6 @@ class ExhibitionQueryBuilder extends QueryBuilder
     }
 
     /**
-     * Filter by gallery.
-     *
-     * @param string|array<string>|int|array<int> $gallery
-     */
-    public function gallery(string|array|int $gallery): static
-    {
-        return $this->where('gallery', $gallery);
-    }
-
-    /**
-     * Filter by organizer.
-     */
-    public function organizer(string $organizer): static
-    {
-        return $this->where('organizer', $organizer);
-    }
-
-    /**
      * Filter to exhibitions with images.
      */
     public function hasImage(bool $hasImage = true): static
@@ -115,7 +105,7 @@ class ExhibitionQueryBuilder extends QueryBuilder
      */
     public function exhibitionId(int $exhibitionId): static
     {
-        return $this->where('exhibitionid', $exhibitionId);
+        return $this->where('id', $exhibitionId);
     }
 
     /**
@@ -123,6 +113,6 @@ class ExhibitionQueryBuilder extends QueryBuilder
      */
     public function temporalOrder(): static
     {
-        return $this->where('temporalorder', 1);
+        return $this->sort('chronological');
     }
 }

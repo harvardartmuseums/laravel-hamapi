@@ -4,6 +4,11 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Tests\Feature;
 
+use Harvardartmuseums\HamAPI\DTOs\ApiResponse;
+use Harvardartmuseums\HamAPI\DTOs\ArtObject;
+use Harvardartmuseums\HamAPI\DTOs\Exhibition;
+use Harvardartmuseums\HamAPI\DTOs\Person;
+use Harvardartmuseums\HamAPI\DTOs\Publication;
 use Harvardartmuseums\HamAPI\Facades\Exhibitions;
 use Harvardartmuseums\HamAPI\Facades\Objects;
 use Harvardartmuseums\HamAPI\Facades\People;
@@ -43,14 +48,14 @@ class FacadesTest extends TestCase
         $this->assertInstanceOf(ObjectQueryBuilder::class, $builder);
 
         $results = $builder->get();
-        $this->assertIsArray($results);
+        $this->assertInstanceOf(ApiResponse::class, $results);
     }
 
     public function test_objects_facade_static_methods_work(): void
     {
         $results = Objects::onView()->limit(10)->get();
 
-        $this->assertIsArray($results);
+        $this->assertInstanceOf(ApiResponse::class, $results);
         $this->assertArrayHasKey('info', $results);
     }
 
@@ -71,7 +76,7 @@ class FacadesTest extends TestCase
         $this->assertInstanceOf(PersonQueryBuilder::class, $builder);
 
         $results = $builder->get();
-        $this->assertIsArray($results);
+        $this->assertInstanceOf(ApiResponse::class, $results);
     }
 
     public function test_exhibitions_facade_returns_query_builder(): void
@@ -87,9 +92,9 @@ class FacadesTest extends TestCase
         $pastExhibitions = Exhibitions::past()->get();
         $upcomingExhibitions = Exhibitions::upcoming()->get();
 
-        $this->assertIsArray($currentExhibitions);
-        $this->assertIsArray($pastExhibitions);
-        $this->assertIsArray($upcomingExhibitions);
+        $this->assertInstanceOf(ApiResponse::class, $currentExhibitions);
+        $this->assertInstanceOf(ApiResponse::class, $pastExhibitions);
+        $this->assertInstanceOf(ApiResponse::class, $upcomingExhibitions);
     }
 
     public function test_publications_facade_returns_query_builder(): void
@@ -103,14 +108,13 @@ class FacadesTest extends TestCase
     {
         $builder = Publications::yearRange(2010, 2020)
             ->publicationType('Book')
-            ->primaryOnly()
             ->temporalOrder()
             ->limit(50);
 
         $this->assertInstanceOf(PublicationQueryBuilder::class, $builder);
 
         $results = $builder->get();
-        $this->assertIsArray($results);
+        $this->assertInstanceOf(ApiResponse::class, $results);
     }
 
     public function test_facade_aliases_are_registered(): void
@@ -129,58 +133,30 @@ class FacadesTest extends TestCase
 
     public function test_facades_can_find_by_id(): void
     {
-        // Use a callback that matches the actual URL format
-        Http::fake(function ($request) {
-            $url = $request->url();
-            
-            // Match URLs containing the endpoint and ID
-            if (preg_match('/object\/123/', $url)) {
-                return Http::response(['id' => 123, 'title' => 'Test Object']);
-            }
-            if (preg_match('/person\/456/', $url)) {
-                return Http::response(['id' => 456, 'name' => 'Test Person']);
-            }
-            if (preg_match('/exhibition\/789/', $url)) {
-                return Http::response(['id' => 789, 'title' => 'Test Exhibition']);
-            }
-            if (preg_match('/publication\/999/', $url)) {
-                return Http::response(['id' => 999, 'title' => 'Test Publication']);
-            }
-            
-            // Fall back to default
-            return Http::response(['info' => ['totalrecords' => 10], 'records' => []]);
-        });
-
-        // Disable caching and clear cache before making requests
-        config(['hamapi.cache.enabled' => false]);
-        \Illuminate\Support\Facades\Cache::flush();
-        
-        // Clear singleton instances to pick up new config
-        app()->forgetInstance(\Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface::class);
+        // Replace the catch-all fake from setUp() so each endpoint answers itself.
+        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::preventStrayRequests();
+        Http::fake([
+            '*/object/123*' => Http::response(['id' => 123, 'title' => 'Test Object']),
+            '*/person/456*' => Http::response(['id' => 456, 'displayname' => 'Test Person']),
+            '*/exhibition/789*' => Http::response(['id' => 789, 'title' => 'Test Exhibition']),
+            '*/publication/999*' => Http::response(['id' => 999, 'title' => 'Test Publication']),
+        ]);
 
         $object = Objects::find(123);
         $person = People::find(456);
         $exhibition = Exhibitions::find(789);
         $publication = Publications::find(999);
 
-        // Verify responses are arrays (the exact structure depends on HTTP fake matching)
-        $this->assertIsArray($object);
-        $this->assertIsArray($person);
-        $this->assertIsArray($exhibition);
-        $this->assertIsArray($publication);
-        
-        // If the HTTP fake matched correctly, verify the IDs
-        if (isset($object['id'])) {
-            $this->assertEquals(123, $object['id']);
-        }
-        if (isset($person['id'])) {
-            $this->assertEquals(456, $person['id']);
-        }
-        if (isset($exhibition['id'])) {
-            $this->assertEquals(789, $exhibition['id']);
-        }
-        if (isset($publication['id'])) {
-            $this->assertEquals(999, $publication['id']);
-        }
+        $this->assertInstanceOf(ArtObject::class, $object);
+        $this->assertInstanceOf(Person::class, $person);
+        $this->assertInstanceOf(Exhibition::class, $exhibition);
+        $this->assertInstanceOf(Publication::class, $publication);
+
+        $this->assertSame(123, $object->id);
+        $this->assertSame('Test Object', $object['title']);
+        $this->assertSame('Test Person', $person->getDisplayName());
+        $this->assertSame(789, $exhibition->getId());
+        $this->assertSame('Test Publication', $publication->getDisplayTitle());
     }
 }

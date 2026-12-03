@@ -1,418 +1,388 @@
 # Harvard Art Museums API for Laravel
 
-A modern Laravel package for interacting with the Harvard Art Museums API.
+A Laravel client for the [Harvard Art Museums API](https://github.com/harvardartmuseums/api-docs).
 
-## Features
-
-- Full Laravel integration with service provider and facade
-- PHP 8.1+ with strict types and modern syntax
-- Comprehensive error handling with custom exceptions
-- Built-in caching support
-- Request retry logic
-- Type-safe DTOs for API responses
-- Full test coverage
-- PSR-12 compliant code style
+- Fluent query builders that return typed, read-only records
+- Laravel pagination, plus `lazyById()`/`chunkById()` for walking whole result sets
+- Semantic (natural-language), keyword and hybrid search
+- Similarity search ("more like this") for objects and images
+- Rolling-window `lastupdate` queries for keeping a local copy in sync
+- Caching, retries on transient failures, and exceptions for API errors
 
 ## Requirements
 
-- PHP 8.1 or higher
-- Laravel 10.x, 11.x, or 12.x
+- PHP 8.1+
+- Laravel 10, 11, 12 or 13
 
 ## Installation
-
-Install the package via Composer:
 
 ```bash
 composer require harvardartmuseums/laravel-hamapi
 ```
 
-## Configuration
-
-Publish the configuration file:
-
-```bash
-php artisan vendor:publish --tag=hamapi-config
-```
-
-Add your API key to your `.env` file:
+Add your key to `.env` ([request one here](https://www.harvardartmuseums.org/collections/api)):
 
 ```env
 HAM_API_KEY=your-api-key-here
 ```
 
-You can obtain an API key from: https://www.harvardartmuseums.org/collections/api
+To customise the configuration, publish it:
 
-### Configuration Options
-
-The published config file includes these options:
-
-```php
-return [
-    'api_key' => env('HAM_API_KEY', ''),
-    'base_url' => env('HAM_API_BASE_URL', 'https://api.harvardartmuseums.org'),
-    'cache' => [
-        'enabled' => env('HAM_API_CACHE_ENABLED', true),
-        'ttl' => env('HAM_API_CACHE_TTL', 900), // 15 minutes
-        'prefix' => env('HAM_API_CACHE_PREFIX', 'hamapi'),
-    ],
-    'request' => [
-        'timeout' => env('HAM_API_REQUEST_TIMEOUT', 30),
-        'retry_times' => env('HAM_API_RETRY_TIMES', 3),
-        'retry_delay' => env('HAM_API_RETRY_DELAY', 100),
-    ],
-    'logging' => [
-        'enabled' => env('HAM_API_LOGGING_ENABLED', true),
-        'channel' => env('HAM_API_LOG_CHANNEL', 'stack'),
-    ],
-    'default_params' => [
-        'size' => 10,
-        'sort' => 'random',
-    ],
-];
+```bash
+php artisan vendor:publish --tag=hamapi-config
 ```
 
-## Usage
+| Option | Env | Default |
+|---|---|---|
+| `api_key` | `HAM_API_KEY` | — (required) |
+| `base_url` | `HAM_API_BASE_URL` (or `HAM_API_URL`) | `https://api.harvardartmuseums.org` |
+| `cache.enabled` / `ttl` / `prefix` | `HAM_API_CACHE_ENABLED` / `_TTL` / `_PREFIX` | `true` / `900` s / `hamapi` |
+| `request.timeout` / `retry_times` / `retry_delay` | `HAM_API_REQUEST_TIMEOUT` / `HAM_API_RETRY_TIMES` / `HAM_API_RETRY_DELAY` | `30` s / `3` / `100` ms |
+| `logging.enabled` / `channel` | `HAM_API_LOGGING_ENABLED` / `HAM_API_LOG_CHANNEL` | `true` / `stack` |
+| `expose_api_key` | `HAM_API_EXPOSE_KEY` | `null`, which exposes the key only when `APP_ENV=local` (see [Debugging](#debugging)) |
+| `default_params` | — | `[]` (merged into every list request) |
 
-### Using the Facade
+## Querying
 
-```php
-use Harvardartmuseums\HamAPI\Facades\HamApi;
+Each resource has a facade that starts a fresh query builder:
+`Objects`, `People`, `Exhibitions`, `Publications`, `Images`
+(aliased as `HamObjects`, `HamPeople`, …).
 
-// Get a list of objects
-$objects = HamApi::objects(['size' => 10, 'classification' => 'Paintings']);
-
-// Get a single object
-$object = HamApi::object(123456);
-
-// Get exhibitions
-$exhibitions = HamApi::exhibitions(['status' => 'current']);
-
-// Get a specific exhibition
-$exhibition = HamApi::exhibition(789);
-```
-
-### Using Resource-Specific Facades (Recommended)
-
-The package provides fluent query builders for each resource type:
-
-#### Objects
 ```php
 use Harvardartmuseums\HamAPI\Facades\Objects;
 
-// Simple queries
-$paintings = Objects::classification('Paintings')->get();
-$onView = Objects::onView()->hasImage()->limit(20)->get();
-
-// Complex queries
-$objects = Objects::classification(['Paintings', 'Drawings'])
+$response = Objects::classification(['Paintings', 'Drawings'])
     ->century('19th century')
     ->culture('French')
+    ->onView()
     ->hasImage()
-    ->sort('rank')
-    ->limit(50)
-    ->get();
+    ->sort('rank')->sortOrder('desc')
+    ->limit(24)
+    ->get();                          // ApiResponse
 
-// Find by ID
-$object = Objects::find(123456);
+$response->getTotalRecords();         // 412
+foreach ($response as $object) {      // ArtObject records
+    echo $object->title, ' — ', $object->getPrimaryArtist();
+}
 
-// Get first matching object
-$first = Objects::keyword('monet')->first();
-
-// Get count
-$count = Objects::classification('Photographs')->count();
+$object = Objects::find(299843);      // ArtObject, or RecordNotFoundException
+$first  = Objects::keyword('monet')->first();   // ?ArtObject
+$count  = Objects::classification('Prints')->count();
 ```
 
-#### People
+Any API parameter without a dedicated method can be set with
+`where('param', $value)` (arrays are joined with `|`). Fields with no API
+parameter can be filtered through Lucene `q` clauses with
+`whereField('field', $value)`, `whereFieldBetween('field', $min, $max)` or
+`whereQuery('raw:clause')`. Clauses are ANDed together. `toParameters()`
+shows exactly what will be sent.
+
 ```php
-use Harvardartmuseums\HamAPI\Facades\People;
+use Harvardartmuseums\HamAPI\Facades\{People, Exhibitions, Publications};
 
-// Find artists
-$artists = People::role('Artist')->minObjectCount(10)->get();
-
-// Search by name
-$monet = People::name('Claude Monet')->first();
-
-// Filter by culture and gender
-$people = People::culture('French')
-    ->gender('male')
-    ->role('Artist')
-    ->limit(100)
-    ->get();
+People::role('Artist')->culture('French')->minObjectCount(10)->get();
+Exhibitions::current()->venue('HAM')->get();
+Exhibitions::dateRange('2020-01-01', '2023-12-31')->temporalOrder()->get(); // overlapping the range
+Publications::yearRange(2010, 2020)->format('Book')->get();
 ```
 
-#### Exhibitions
+### Pagination
+
+`paginate()` returns a standard `LengthAwarePaginator` whose items are
+records. The page number is read from `?page=`.
+
 ```php
-use Harvardartmuseums\HamAPI\Facades\Exhibitions;
+// Controller
+return view('collection.index', [
+    'objects' => Objects::classification('Prints')->hasImage()->paginate(24),
+]);
 
-// Get current exhibitions
-$current = Exhibitions::current()->get();
-
-// Get past exhibitions with images
-$past = Exhibitions::past()->hasImage()->get();
-
-// Search by venue
-$exhibitions = Exhibitions::venue('Harvard Art Museums')
-    ->dateRange('2020-01-01', '2023-12-31')
-    ->get();
-
-// Sort by temporal order
-$sorted = Exhibitions::temporalOrder()->get();
+// Blade
+@foreach ($objects as $object) {{ $object->getDisplayTitle() }} @endforeach
+{{ $objects->links() }}
 ```
 
-#### Publications
+The API cannot page past its first 10,000 results. Requests beyond that
+throw an `ApiRequestException`. To walk a larger set, use `lazyById()`
+(see below).
+
+### Search
+
 ```php
-use Harvardartmuseums\HamAPI\Facades\Publications;
+// Keyword: multi-field, relevance ranked. Lucene syntax is honoured
+// ("quoted phrases", AND/OR/NOT, -exclusions, wildcards).
+Objects::keyword('Ben Shahn prints')->get();
+Objects::keyword('porcelain dog')->match('any')->get();   // any term instead of all
 
-// Find books published in a year range
-$books = Publications::yearRange(2010, 2020)
-    ->publicationType('Book')
-    ->get();
+// Semantic: natural-language (vector) search
+Objects::semantic('a landscape painting with mountains')->get();
+Images::semantic('a portrait of a person looking contemplative')->get();
 
-// Search by ISBN
-$publication = Publications::isbn('978-0-123456-78-9')->first();
-
-// Get primary publications only
-$primary = Publications::primaryOnly()->temporalOrder()->get();
+// Hybrid: keyword and semantic rankings fused by the API (RRF)
+Objects::keyword('painting')->semantic('a landscape with mountains')->get();
 ```
 
-### Using the Browse Service
+`keyword`, `match` and `semantic` are available on objects, exhibitions,
+publications, galleries, images, audio and video. Calling them elsewhere
+throws a `LogicException`. In semantic mode the API ignores `sort`, but
+filters still apply.
 
-The BrowseService provides optimized searching across objects:
+### Similarity
+
+`similar($id)` returns records that resemble a given object or image. You
+get one ranked list per similarity signal:
+
+| Endpoint | Signals |
+|---|---|
+| objects | `visual` (visual description), `concrete`, `interpretive`, `mixed` (discovery hooks) |
+| images | `semantic` (generated description), `perceptual` (composition), `color` (palette) |
+
+```php
+$similar = Objects::similar(299843);            // SimilarResults<ArtObject>
+
+$similar->signal('visual');                      // Collection of ArtObject, best first
+$similar->signal('visual')->first()->getScore(); // 0.87
+$similar->signalNames();                         // ['visual', 'concrete', 'interpretive', 'mixed']
+
+// One blended, de-duplicated list. Records that several signals agree on
+// rank first (Reciprocal Rank Fusion). Raw scores are not comparable
+// across signals, so they are not mixed.
+$related = $similar->fused(12);
+$related = $similar->fused(12, signals: ['visual', 'concrete'], weights: ['visual' => 2.0]);
+```
+
+Filters on the builder restrict the neighbours. `limit()` sets the number of
+results per signal, and `fields()` overrides the API's slim default field set:
+
+```php
+Objects::onView()->hasImage()->classification('Paintings')->limit(6)->similar($id);
+Images::limit(10)->similar($imageId)->signal('color');
+```
+
+A signal comes back empty when the source record has no data for it.
+`BrowseService::similar($id, $filters, $limit)` accepts the same filter keys
+as `BrowseService::search()`.
+
+### Records
+
+Builders wrap each record in a read-only DTO: `ArtObject`, `Person`,
+`Exhibition`, `Publication`, `Image`, or a generic `Record` for other
+endpoints. A record holds exactly what the API returned, so `fields=` and
+new API fields are always safe to use.
+
+```php
+$object->title;                   // property access (null if absent)
+$object['title'];                 // array access
+$object->get('people.0.name');    // dot notation
+$object->getId(); $object->getScore(); $object->getLastUpdate(); // Carbon
+$object->toArray();               // the raw record
+
+$object->getDisplayTitle(); $object->getPrimaryArtist(); $object->hasImage(); $object->isOnView();
+$person->getRoles(); $person->isArtist(); $person->getLifeDates();
+$exhibition->getDateRange(); $exhibition->isCurrent(); $exhibition->getPrimaryVenue(); $exhibition->isAtHam();
+$publication->getAuthorsString(); $publication->getPublisher(); $publication->getFormattedCitation();
+$image->getUrl(width: 800); $image->getIiifUrl('!400,400'); $image->getDescription();
+```
+
+`ApiResponse` (from `get()`) is iterable and countable, and provides:
+- `records()`, a Collection of records
+- `first()` and `isEmpty()`
+- `getTotalRecords()`, `getTotalPages()`, `getCurrentPage()` and `getPerPage()`
+- `getNextUrl()`/`getPreviousUrl()`, with the API key removed
+- `getFacets()` (request them with `facets([...], $size)`) and `getAggregations()`
+
+It also supports array access in the raw API shape
+(`$response['info']['totalrecords']`, `$response['records'][0]['title']`),
+and `toArray()` returns the raw response.
+
+## Keeping a local copy in sync (rolling-window refresh)
+
+Fetch everything whose `lastupdate` falls in a rolling window, then walk it
+with `lazyById()` or `chunkById()`. These page by `id` (`sort=id` plus
+`id:>{last id}`) instead of by page number, so they are not limited by the
+10,000-result window. A nightly export can touch every object, so this
+matters.
+
+```php
+Objects::query()
+    ->fresh()                    // skip the response cache
+    ->updatedWithin('2 days')    // or ->updatedSince($lastRunStartedAt)
+    ->lazyById(100)              // 100 is /object's maximum page size
+    ->each(function (ArtObject $object) {
+        ProxyRecord::updateOrCreate(
+            ['type' => 'object', 'ham_id' => $object->getId()],
+            ['data' => $object->toArray(), 'ham_lastupdate' => $object->getLastUpdate()],
+        );
+    });
+
+People::query()->fresh()->updatedWithin('2 days')
+    ->chunkById(100, fn (Collection $people) => SyncPeople::dispatch($people->map->toArray()->all()));
+```
+
+Make the window a little longer than the schedule interval (for example 2
+days for a daily job) so a missed or slow run never leaves a gap.
+
+| Method | Sends |
+|---|---|
+| `updatedSince($date)` | `lastupdate:>=` (inclusive) |
+| `updatedBefore($date)` | `lastupdate:<` (exclusive) |
+| `updatedBetween($from, $to)` | both of the above |
+| `updatedWithin('6 hours')` | `updatedSince(now() - interval)` |
+
+Dates are sent to the second, in UTC, as a `q` clause, which works on
+every endpoint. The API's own `after=lastupdate:` parameter is not used: it
+rounds to the end of the day and only exists on objects and exhibitions.
+The API does not apply `q` as a filter alongside `keyword` or `semantic`,
+so combining them throws a `LogicException`. `lazyById()` replaces any
+sort or page you have set. Vocabulary endpoints such as classification may
+not populate `lastupdate`.
+
+## Browse service
+
+`BrowseService` combines the website's browse behaviours. A query that looks
+like a gallery number or an object number is tried as one before falling
+back to keyword search.
 
 ```php
 use Harvardartmuseums\HamAPI\Services\BrowseService;
 
-$browseService = app(BrowseService::class);
+$browse = app(BrowseService::class);
 
-// Search with smart query handling
-$results = $browseService->search([
-    'q' => 'monet',           // Searches gallery, object number, then keyword
-    'classification' => 'Paintings',
-    'onview' => true,
-    'hasimage' => true
-], $offset = 0, $limit = 20);
-
-// Browse specific contexts
-$galleryObjects = $browseService->browseGallery(1200, ['limit' => 50]);
-$exhibitionObjects = $browseService->browseExhibition(5000);
-$artistWorks = $browseService->browsePerson(123, ['role' => 'Artist']);
-
-// Get random objects
-$random = $browseService->random(10, ['hasimage' => true]);
+$browse->search(['q' => 'monet', 'classification' => 'Paintings', 'onview' => true], offset: 0, limit: 24);
+$browse->browseGallery(2200);
+$browse->browseExhibition(5000);
+$browse->browsePerson(22730, ['role' => 'Artist']);
+$browse->random(12, ['hasimage' => 1]);
+$browse->similar(299843, ['onview' => true], 6);
 ```
 
-### Using Dependency Injection
+## Low-level client
+
+The `HamApi` facade (or `HamApiClientInterface` via dependency injection)
+returns the raw API arrays:
 
 ```php
-use Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface;
+use Harvardartmuseums\HamAPI\Facades\HamApi;
 
-class ArtworkController
-{
-    public function __construct(
-        private HamApiClientInterface $hamApi
-    ) {}
-
-    public function index()
-    {
-        $objects = $this->hamApi->objects([
-            'size' => 20,
-            'hasimage' => 1,
-            'classification' => 'Paintings'
-        ]);
-
-        return view('artworks.index', compact('objects'));
-    }
-}
+HamApi::objects(['classification' => 'Paintings', 'size' => 10]);
+HamApi::object(299843);
+HamApi::similar('object', 299843, ['size' => 5]);
+HamApi::get('annotation', ['image' => 288993]);     // any endpoint
+HamApi::withoutCache()->objects([...]);
 ```
 
-### Available Methods
-
-#### Objects
-- `objects(array $params = [])` - Get a list of objects
-- `object(int|string $id, array $params = [])` - Get a single object
-
-#### Exhibitions
-- `exhibitions(array $params = [])` - Get a list of exhibitions
-- `exhibition(int|string $id, array $params = [])` - Get a single exhibition
-
-#### Publications
-- `publications(array $params = [])` - Get a list of publications
-- `publication(int|string $id, array $params = [])` - Get a single publication
-
-#### People
-- `people(array $params = [])` - Get a list of people
-- `person(int|string $id, array $params = [])` - Get a single person
-
-#### Galleries
-- `galleries(array $params = [])` - Get a list of galleries
-- `gallery(int|string $id, array $params = [])` - Get a single gallery
-
-#### Classifications
-- `classifications(array $params = [])` - Get a list of classifications
-- `classification(int|string $id, array $params = [])` - Get a single classification
-
-#### And many more...
-
-The package supports all endpoints provided by the Harvard Art Museums API, including:
-- Periods
-- Cultures
-- Mediums
-- Techniques
-- Worktypes
-- Places
-- Centuries
-- Colors
-- Spectra
-- Groups
-
-### Using DTOs
-
-The package includes Data Transfer Objects for type-safe handling of API responses:
+## Errors
 
 ```php
-use Harvardartmuseums\HamAPI\DTOs\ApiResponse;
-use Harvardartmuseums\HamAPI\DTOs\ArtObject;
-use Harvardartmuseums\HamAPI\DTOs\Person;
-use Harvardartmuseums\HamAPI\DTOs\Exhibition;
-use Harvardartmuseums\HamAPI\DTOs\Publication;
-
-// Get objects and wrap in DTO
-$response = HamApi::objects(['size' => 10]);
-$apiResponse = ApiResponse::fromArray($response);
-
-// Access pagination info
-echo $apiResponse->getTotalRecords(); // Total number of records
-echo $apiResponse->getCurrentPage();   // Current page number
-echo $apiResponse->hasNextPage();      // Check if there's a next page
-
-// Work with individual objects
-foreach ($apiResponse->records as $record) {
-    $artObject = ArtObject::fromArray($record);
-
-    echo $artObject->getDisplayTitle();
-    echo $artObject->getPrimaryArtist();
-
-    if ($artObject->hasImage()) {
-        echo $artObject->primaryimageurl;
-    }
-}
-
-// Work with people
-$personData = People::find(123);
-$person = Person::fromArray($personData);
-
-echo $person->getDisplayName();
-echo $person->getLifeDates(); // "1840-1926"
-if ($person->isArtist()) {
-    echo "Object count: " . $person->objectcount;
-}
-
-// Work with exhibitions
-$exhibitionData = Exhibitions::find(789);
-$exhibition = Exhibition::fromArray($exhibitionData);
-
-echo $exhibition->getDisplayTitle();
-echo $exhibition->getDateRange(); // "January 15 – March 30, 2024"
-echo $exhibition->getPrimaryVenue();
-
-if ($exhibition->isCurrent()) {
-    echo "Currently on view!";
-}
-
-// Work with publications
-$publicationData = Publications::find(999);
-$publication = Publication::fromArray($publicationData);
-
-echo $publication->getDisplayTitle();
-echo $publication->getAuthorsString(); // "John Doe and Jane Smith"
-echo $publication->getFormattedCitation();
-```
-
-### Generic Requests
-
-For endpoints not covered by specific methods, use the generic `get` method:
-
-```php
-$response = HamApi::get('custom/endpoint', ['param' => 'value']);
-```
-
-## Error Handling
-
-The package provides custom exceptions for better error handling:
-
-```php
-use Harvardartmuseums\HamAPI\Exceptions\ApiKeyMissingException;
-use Harvardartmuseums\HamAPI\Exceptions\ApiRequestException;
+use Harvardartmuseums\HamAPI\Exceptions\{ApiKeyMissingException, ApiRequestException, RecordNotFoundException};
 
 try {
-    $objects = HamApi::objects();
-} catch (ApiKeyMissingException $e) {
-    // Handle missing API key
-} catch (ApiRequestException $e) {
-    // Handle API request errors
-    $statusCode = $e->getStatusCode();
-    $responseBody = $e->getResponseBody();
+    $object = Objects::find($id);
+} catch (RecordNotFoundException $e) {   // missing or not public (status 404)
+    abort(404);
+} catch (ApiRequestException $e) {       // anything else
+    report($e);                          // $e->getStatusCode(), $e->getResponseBody()
 }
 ```
+
+The API reports most errors (not found, restricted records, invalid
+queries, paging past the result window) with **HTTP 200** and an
+`{"error": "...", "status": N}` body. The client checks the body and throws
+for these. Only connection failures, 429 and 5xx responses are retried.
+
+## Caching
+
+Responses are cached for `cache.ttl` seconds. Errors are never cached. Use
+`->fresh()` on a builder, or `withoutCache()` on the client, to bypass the
+cache. The HTTP request is built per call, so `Http::fake()` works in your
+application's tests.
+
+## Debugging
+
+Every request is logged at `debug` level with its full URL. Failures are
+logged at `error` level, or `warning` for not-found, with the URL and the
+response body. `ApiRequestException::getRequestUrl()` returns the URL that
+failed.
+
+The API key is hidden everywhere: in logs, in exception URLs, and in the
+`next`/`prev` links the API echoes back. The exception is when the app
+environment is `local`, where it is included so you can copy a URL straight
+into a browser or `curl`. Override this with `HAM_API_EXPOSE_KEY=true` or
+`false`. Never enable it where logs are shipped or shared.
+
+Responses are cached (including their `next`/`prev` links), so after
+changing this setting, clear the cache or wait for `cache.ttl` to expire.
+
+## Upgrading to 2.0
+
+### From 1.x
+
+- **Builders return DTOs instead of arrays.**
+  - `get()` and `all()` return an `ApiResponse`.
+  - `find()` and `first()` return a record class.
+  - `lazyById()` yields records, and `chunkById()` passes a `Collection`
+    of records.
+
+  Array access keeps most existing code working (`$r['records'][0]['title']`).
+  To get the raw arrays, call `toArray()`, or use `getRaw()` on the builder.
+- **The DTOs were rewritten.** Records wrap the raw data instead of using
+  typed constructor properties. Properties still read as before
+  (`$object->title`). `$dto->data` has been replaced by `toArray()`.
+  - `Exhibition::isCurrent()`/`isPast()`/`isUpcoming()` now work from the
+    dates.
+  - `Publication::isJournal()`/`isCatalog()` were replaced by `isBook()`
+    and `isPeriodical()`, based on `format`.
+- **`default_params` is now empty.** Before, `size=10&sort=random` was
+  added to every list request. Set them in the config if you relied on that.
+- **`HamApiClientInterface` gained `images()`, `image()`, `similar()` and
+  `withoutCache()`.** This only matters if you implement the interface
+  yourself.
+- **Removed builder methods.** These have no API equivalent and were
+  ignored by the API:
+  - `Objects::contact()`, `hasConservationReport()`, `hasTechnicalReport()`
+  - `People::ulanId()`, `viafId()`, `wikipediaId()`
+  - `Exhibitions::gallery()`, `organizer()`
+  - `Publications::isbn()`, `issn()`, `primaryOnly()`
+  - `ClassificationQueryBuilder::parent()`
+- **`facets()` sends `facets=`.** Before, it sent `facet=`, which the API
+  ignored.
+- **The `api_url` config key was removed.** Use `base_url`. The
+  `HAM_API_URL` env var is still read.
+
+### From 0.x (legacy facades)
+
+The legacy API has been removed: `Classes\Ham*` and `Ham*Facade`,
+`HamApi::getDatas()`, the root `BrowseService`, `BrowseHelper` and
+`CacheHelper`. Note the differences in return values and errors:
+
+- Legacy `find()` returned `stdClass` objects. `findCount()` returned the
+  envelope.
+- Errors used to return `false`/`null`. They now throw.
+
+| 0.x | 2.0 |
+|---|---|
+| `HamObjectFacade::find($id)` | `Objects::find($id)` |
+| `HamObjectFacade::limit(12)->from(24)->classification([...])->findCount()` | `Objects::limit(12)->offset(24)->classification([...])->get()` |
+| `HamObjectFacade::...->find()` (records only) | `Objects::...->get()->records()` |
+| `->onview(true)` / `->gallery('any')` | `->onView()` |
+| `->custom(['name' => 'value'])` | `->custom([...])` or `->where('name', 'value')` |
+| `->usedby($groupId)` | `->usedBy($groupId)` (galleries and vocabularies) |
+| `HamPersonFacade`, `HamExhibitionFacade`, `HamPublicationFacade` | `People`, `Exhibitions`, `Publications` |
+| `HamGalleryFacade`, `HamClassificationFacade`, … | `new GalleryQueryBuilder(app(HamApiClientInterface::class))`, `GenericQueryBuilder($client, 'century')`, or `HamApi::galleries([...])` |
+| `HamPublicationFacade::getNext($temporalOrder)` | `Publications::whereQuery("temporalorder:>{$n}")->sort('temporalorder')->first()` |
+| `HamExhibitionFacade::getNext($temporalOrder)` | `Exhibitions::whereQuery("temporalorder:>{$n}")->temporalOrder()->first()` |
+| `Harvardartmuseums\HamAPI\BrowseService::search($filters, $offset, $limit, $sort)` | `app(Services\BrowseService::class)->search(...)`, which returns an `ApiResponse` |
+| `HamTour`, `HamUser`, `HamObjectEntries`, `HamCustomCollection*` | No replacement. The API no longer serves these; object entries are now part of the object record. |
+| `CacheHelper::cacheify()` | Handle image-host rewriting in the application. (`cacheify()` had been a no-op.) |
 
 ## Testing
 
-Run the test suite:
-
 ```bash
-composer test
+composer test        # PHPUnit. The suite never calls the live API.
+composer analyse     # PHPStan
+composer format      # Pint
 ```
-
-Run tests with coverage:
-
-```bash
-composer test-coverage
-```
-
-## Code Quality
-
-Format code using Laravel Pint:
-
-```bash
-composer format
-```
-
-Run static analysis with PHPStan:
-
-```bash
-composer analyse
-```
-
-## Backward Compatibility
-
-This package maintains full backward compatibility with the previous version. All existing facade classes (e.g., `HamSpectrumFacade`, `HamObjectFacade`) continue to work as before:
-
-```php
-use Harvardartmuseums\HamAPI\Classes\HamSpectrumFacade;
-
-// Old syntax still works
-$spectrum = HamSpectrumFacade::find(123);
-$results = HamSpectrumFacade::limit(10)->sortorder('desc')->findCount();
-```
-
-However, we recommend using the new query builder pattern for new code as it provides better type safety and IDE support.
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
-4. Push to the branch (`git push origin feature/AmazingFeature`)
-5. Open a Pull Request
 
 ## License
 
-This package is open-sourced software licensed under the MIT license.
-
-## Support
-
-For API-specific questions, visit: https://www.harvardartmuseums.org/collections/api
-
-For package issues, please use the GitHub issue tracker. 
+MIT

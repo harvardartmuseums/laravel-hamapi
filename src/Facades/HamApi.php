@@ -7,6 +7,9 @@ namespace Harvardartmuseums\HamAPI\Facades;
 use Illuminate\Support\Facades\Facade;
 
 /**
+ * Low-level client: methods return the raw API arrays. Use the query
+ * builder facades (Objects, People, ...) for typed results.
+ *
  * @method static array objects(array $params = [])
  * @method static array object(int|string $id, array $params = [])
  * @method static array exhibitions(array $params = [])
@@ -40,6 +43,10 @@ use Illuminate\Support\Facades\Facade;
  * @method static array groups(array $params = [])
  * @method static array group(int|string $id, array $params = [])
  * @method static array get(string $endpoint, array $params = [])
+ * @method static array images(array $params = [])
+ * @method static array image(int|string $id, array $params = [])
+ * @method static array similar(string $endpoint, int|string $id, array $params = [])
+ * @method static \Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface withoutCache()
  *
  * @see \Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface
  */

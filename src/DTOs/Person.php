@@ -4,122 +4,76 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\DTOs;
 
-class Person
+/**
+ * A /person record.
+ *
+ * @property-read int|null $id
+ * @property-read int|null $personid
+ * @property-read string|null $displayname
+ * @property-read string|null $alphasort
+ * @property-read string|null $displaydate
+ * @property-read int|null $datebegin
+ * @property-read int|null $dateend
+ * @property-read string|null $culture
+ * @property-read string|null $gender
+ * @property-read string|null $birthplace
+ * @property-read string|null $deathplace
+ * @property-read string|null $url
+ * @property-read int|null $objectcount
+ * @property-read array<int, array<string, mixed>>|null $names
+ * @property-read array<int, array<string, mixed>>|null $roles
+ * @property-read string|null $lastupdate
+ */
+class Person extends Record
 {
-    /**
-     * Create a new person instance.
-     *
-     * @param array<string, mixed> $data
-     */
-    public function __construct(
-        public readonly int $id,
-        public readonly string $personid,
-        public readonly ?string $name,
-        public readonly ?string $displayname,
-        public readonly ?string $alphasort,
-        public readonly ?string $birthplace,
-        public readonly ?string $deathplace,
-        public readonly ?string $gender,
-        public readonly ?string $culture,
-        public readonly ?string $displaydate,
-        public readonly ?int $datebegin,
-        public readonly ?int $dateend,
-        public readonly ?string $ulanid,
-        public readonly ?string $viafid,
-        public readonly ?string $wikipediaid,
-        public readonly ?string $url,
-        public readonly int $objectcount,
-        public readonly array $roles,
-        public readonly array $data
-    ) {
-    }
-
-    /**
-     * Create from API response array.
-     *
-     * @param array<string, mixed> $data
-     * @return self
-     */
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            id: $data['id'] ?? 0,
-            personid: $data['personid'] ?? '',
-            name: $data['name'] ?? null,
-            displayname: $data['displayname'] ?? null,
-            alphasort: $data['alphasort'] ?? null,
-            birthplace: $data['birthplace'] ?? null,
-            deathplace: $data['deathplace'] ?? null,
-            gender: $data['gender'] ?? null,
-            culture: $data['culture'] ?? null,
-            displaydate: $data['displaydate'] ?? null,
-            datebegin: isset($data['datebegin']) ? (int) $data['datebegin'] : null,
-            dateend: isset($data['dateend']) ? (int) $data['dateend'] : null,
-            ulanid: $data['ulanid'] ?? null,
-            viafid: $data['viafid'] ?? null,
-            wikipediaid: $data['wikipediaid'] ?? null,
-            url: $data['url'] ?? null,
-            objectcount: $data['objectcount'] ?? 0,
-            roles: $data['roles'] ?? [],
-            data: $data
-        );
-    }
-
-    /**
-     * Get the display name or regular name.
-     */
     public function getDisplayName(): string
     {
-        return $this->displayname ?? $this->name ?? 'Unknown';
+        return $this->attributes['displayname'] ?? $this->attributes['name'] ?? 'Unknown';
     }
 
     /**
-     * Check if person has a specific role.
+     * Role names this person holds (e.g. "Artist", "Author").
+     *
+     * @return array<int, string>
      */
+    public function getRoles(): array
+    {
+        $roles = $this->attributes['roles'] ?? [];
+
+        return array_values(array_filter(array_map(
+            fn ($role) => is_array($role) ? ($role['role'] ?? null) : $role,
+            is_array($roles) ? $roles : []
+        ), 'is_string'));
+    }
+
     public function hasRole(string $role): bool
     {
-        return in_array($role, $this->roles);
+        return in_array($role, $this->getRoles(), true);
     }
 
-    /**
-     * Check if person is an artist.
-     */
     public function isArtist(): bool
     {
         return $this->hasRole('Artist');
     }
 
     /**
-     * Get life dates as a formatted string.
+     * Life dates for display, e.g. "1840 - 1926", "b. 1950" or null.
+     * A year of 0 means unknown in the API.
      */
     public function getLifeDates(): ?string
     {
-        if ($this->displaydate) {
-            return $this->displaydate;
+        if (! empty($this->attributes['displaydate'])) {
+            return $this->attributes['displaydate'];
         }
 
-        if ($this->datebegin && $this->dateend) {
-            return "{$this->datebegin}-{$this->dateend}";
-        }
+        $begin = $this->attributes['datebegin'] ?? null;
+        $end = $this->attributes['dateend'] ?? null;
 
-        if ($this->datebegin) {
-            return "b. {$this->datebegin}";
-        }
-
-        if ($this->dateend) {
-            return "d. {$this->dateend}";
-        }
-
-        return null;
-    }
-
-    /**
-     * Convert to array.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(): array
-    {
-        return $this->data;
+        return match (true) {
+            (bool) $begin && (bool) $end => "{$begin}-{$end}",
+            (bool) $begin => "b. {$begin}",
+            (bool) $end => "d. {$end}",
+            default => null,
+        };
     }
 }

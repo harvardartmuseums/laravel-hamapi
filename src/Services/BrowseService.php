@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Harvardartmuseums\HamAPI\Services;
 
 use Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface;
+use Harvardartmuseums\HamAPI\DTOs\ApiResponse;
+use Harvardartmuseums\HamAPI\DTOs\ArtObject;
+use Harvardartmuseums\HamAPI\DTOs\SimilarResults;
 use Harvardartmuseums\HamAPI\Services\Builders\ObjectQueryBuilder;
 
 class BrowseService
@@ -24,7 +27,7 @@ class BrowseService
      * @param int $limit
      * @param string $orderBy
      * @param string $direction
-     * @return array<string, mixed>
+     * @return ApiResponse<ArtObject>
      */
     public function search(
         array $filters,
@@ -32,7 +35,7 @@ class BrowseService
         int $limit = 12,
         string $orderBy = 'rank',
         string $direction = 'asc'
-    ): array {
+    ): ApiResponse {
         $builder = new ObjectQueryBuilder($this->client);
 
         // Set pagination
@@ -48,14 +51,14 @@ class BrowseService
             // Try exact gallery match first if on view
             if (!empty($filters['onview'])) {
                 $galleryResult = $this->tryGallerySearch($builder, $filters);
-                if ($galleryResult && $galleryResult['info']['totalrecords'] > 0) {
+                if ($galleryResult && $galleryResult->getTotalRecords() > 0) {
                     return $galleryResult;
                 }
             }
 
             // Try exact object number match
             $objectNumberResult = $this->tryObjectNumberSearch($builder, $filters);
-            if ($objectNumberResult && $objectNumberResult['info']['totalrecords'] > 0) {
+            if ($objectNumberResult && $objectNumberResult->getTotalRecords() > 0) {
                 return $objectNumberResult;
             }
 
@@ -74,9 +77,9 @@ class BrowseService
      *
      * @param ObjectQueryBuilder $builder
      * @param array<string, mixed> $filters
-     * @return array<string, mixed>|null
+     * @return ApiResponse<ArtObject>|null
      */
-    protected function tryGallerySearch(ObjectQueryBuilder $builder, array $filters): ?array
+    protected function tryGallerySearch(ObjectQueryBuilder $builder, array $filters): ?ApiResponse
     {
         $tempBuilder = clone $builder;
         $tempBuilder->gallery($filters['q']);
@@ -85,7 +88,7 @@ class BrowseService
         $this->applyFilters($tempBuilder, $filters, ['q', 'gallery', 'onview']);
 
         $result = $tempBuilder->get();
-        if ($result['info']['totalrecords'] > 0) {
+        if ($result->getTotalRecords() > 0) {
             return $result;
         }
 
@@ -97,9 +100,9 @@ class BrowseService
      *
      * @param ObjectQueryBuilder $builder
      * @param array<string, mixed> $filters
-     * @return array<string, mixed>|null
+     * @return ApiResponse<ArtObject>|null
      */
-    protected function tryObjectNumberSearch(ObjectQueryBuilder $builder, array $filters): ?array
+    protected function tryObjectNumberSearch(ObjectQueryBuilder $builder, array $filters): ?ApiResponse
     {
         $tempBuilder = clone $builder;
         $tempBuilder->objectNumber($filters['q']);
@@ -108,7 +111,7 @@ class BrowseService
         $this->applyFilters($tempBuilder, $filters, ['q']);
 
         $result = $tempBuilder->get();
-        if ($result['info']['totalrecords'] > 0) {
+        if ($result->getTotalRecords() > 0) {
             return $result;
         }
 
@@ -165,9 +168,9 @@ class BrowseService
      *
      * @param string|int $gallery
      * @param array<string, mixed> $options
-     * @return array<string, mixed>
+     * @return ApiResponse<ArtObject>
      */
-    public function browseGallery(string|int $gallery, array $options = []): array
+    public function browseGallery(string|int $gallery, array $options = []): ApiResponse
     {
         $builder = new ObjectQueryBuilder($this->client);
 
@@ -189,9 +192,9 @@ class BrowseService
      *
      * @param string|int $exhibition
      * @param array<string, mixed> $options
-     * @return array<string, mixed>
+     * @return ApiResponse<ArtObject>
      */
-    public function browseExhibition(string|int $exhibition, array $options = []): array
+    public function browseExhibition(string|int $exhibition, array $options = []): ApiResponse
     {
         $builder = new ObjectQueryBuilder($this->client);
 
@@ -213,9 +216,9 @@ class BrowseService
      *
      * @param string|int $person
      * @param array<string, mixed> $options
-     * @return array<string, mixed>
+     * @return ApiResponse<ArtObject>
      */
-    public function browsePerson(string|int $person, array $options = []): array
+    public function browsePerson(string|int $person, array $options = []): ApiResponse
     {
         $builder = new ObjectQueryBuilder($this->client);
 
@@ -240,9 +243,9 @@ class BrowseService
      * Get objects on view.
      *
      * @param array<string, mixed> $options
-     * @return array<string, mixed>
+     * @return ApiResponse<ArtObject>
      */
-    public function browseOnView(array $options = []): array
+    public function browseOnView(array $options = []): ApiResponse
     {
         $builder = new ObjectQueryBuilder($this->client);
 
@@ -268,9 +271,9 @@ class BrowseService
      *
      * @param int $count
      * @param array<string, mixed> $filters
-     * @return array<string, mixed>
+     * @return ApiResponse<ArtObject>
      */
-    public function random(int $count = 12, array $filters = []): array
+    public function random(int $count = 12, array $filters = []): ApiResponse
     {
         $builder = new ObjectQueryBuilder($this->client);
 
@@ -281,5 +284,22 @@ class BrowseService
         $this->applyFilters($builder, $filters);
 
         return $builder->get();
+    }
+
+    /**
+     * Objects similar to the given object, one list per signal (visual,
+     * concrete, interpretive, mixed). Filters use the same keys as search()
+     * and restrict the neighbours, e.g. ['onview' => true, 'hasimage' => 1].
+     *
+     * @param array<string, mixed> $filters
+     * @return SimilarResults<ArtObject>
+     */
+    public function similar(int|string $objectId, array $filters = [], int $limit = 12): SimilarResults
+    {
+        $builder = (new ObjectQueryBuilder($this->client))->limit($limit);
+
+        $this->applyFilters($builder, $filters, ['q']);
+
+        return $builder->similar($objectId);
     }
 }

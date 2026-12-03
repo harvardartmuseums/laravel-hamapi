@@ -33,7 +33,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->classification('Paintings')->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_it_filters_by_multiple_classifications(): void
@@ -47,7 +47,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->classification(['Paintings', 'Drawings'])->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_it_filters_by_gallery(): void
@@ -61,7 +61,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->gallery(1200)->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_it_filters_by_multiple_galleries(): void
@@ -75,7 +75,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->gallery(['1200', '1300', '1400'])->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_it_filters_by_person(): void
@@ -89,7 +89,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->person('Monet')->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_it_filters_by_object_number(): void
@@ -103,7 +103,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->objectNumber('1999.123')->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_it_filters_by_keyword(): void
@@ -117,7 +117,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->keyword('landscape')->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_on_view_sets_gallery_to_any(): void
@@ -131,7 +131,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->onView()->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_on_view_false_does_not_set_gallery(): void
@@ -145,7 +145,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->onView(false)->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_has_image_filter(): void
@@ -159,7 +159,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->hasImage()->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_has_image_false_filter(): void
@@ -173,7 +173,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->hasImage(false)->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_date_range_filter(): void
@@ -187,7 +187,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->dateRange(1850, 1900)->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_accession_year_filter(): void
@@ -195,13 +195,13 @@ class ObjectQueryBuilderTest extends TestCase
         $expectedResult = ['records' => []];
 
         $this->mockClient->shouldReceive('objects')
-            ->with(['accessionyear' => 2020])
+            ->with(['q' => 'accessionyear:2020'])
             ->once()
             ->andReturn($expectedResult);
 
         $result = $this->builder->accessionYear(2020)->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_custom_parameters(): void
@@ -215,7 +215,7 @@ class ObjectQueryBuilderTest extends TestCase
 
         $result = $this->builder->custom(['foo' => 'bar', 'baz' => 'qux'])->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     public function test_chained_filters(): void
@@ -245,7 +245,7 @@ class ObjectQueryBuilderTest extends TestCase
             ->sortOrder('desc')
             ->get();
 
-        $this->assertEquals($expectedResult, $result);
+        $this->assertEquals($expectedResult, $result->toArray());
     }
 
     protected function tearDown(): void

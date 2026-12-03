@@ -5,10 +5,19 @@ declare(strict_types=1);
 namespace Harvardartmuseums\HamAPI\Tests;
 
 use Harvardartmuseums\HamAPI\Providers\HamApiServiceProvider;
+use Illuminate\Support\Facades\Http;
 use Orchestra\Testbench\TestCase as BaseTestCase;
 
 abstract class TestCase extends BaseTestCase
 {
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        // The suite must never reach the live API.
+        Http::preventStrayRequests();
+    }
+
     /**
      * Get package providers.
      *

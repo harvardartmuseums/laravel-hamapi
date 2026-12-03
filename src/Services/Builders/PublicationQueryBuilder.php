@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Services\Builders;
 
+use Harvardartmuseums\HamAPI\DTOs\Publication;
 use Harvardartmuseums\HamAPI\Services\QueryBuilder;
 
+/**
+ * @extends QueryBuilder<Publication>
+ */
 class PublicationQueryBuilder extends QueryBuilder
 {
     protected string $endpoint = 'publication';
+
+    protected string $recordClass = Publication::class;
 
     /**
      * Filter by title.
      */
     public function title(string $title): static
     {
-        return $this->where('title', $title);
+        return $this->whereField('title', $title);
     }
 
     /**
@@ -23,7 +29,7 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function publicationType(string $type): static
     {
-        return $this->where('publicationtype', $type);
+        return $this->whereField('format', $type);
     }
 
     /**
@@ -31,7 +37,7 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function format(string $format): static
     {
-        return $this->where('format', $format);
+        return $this->whereField('format', $format);
     }
 
     /**
@@ -39,7 +45,7 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function year(int $year): static
     {
-        return $this->where('publicationyear', $year);
+        return $this->whereField('publicationyear', $year);
     }
 
     /**
@@ -47,7 +53,7 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function yearRange(int $startYear, int $endYear): static
     {
-        return $this->where('publicationyear', $startYear . '-' . $endYear);
+        return $this->whereFieldBetween('publicationyear', $startYear, $endYear);
     }
 
     /**
@@ -55,23 +61,7 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function volume(string $volume): static
     {
-        return $this->where('volume', $volume);
-    }
-
-    /**
-     * Filter by ISBN.
-     */
-    public function isbn(string $isbn): static
-    {
-        return $this->where('isbn', $isbn);
-    }
-
-    /**
-     * Filter by ISSN.
-     */
-    public function issn(string $issn): static
-    {
-        return $this->where('issn', $issn);
+        return $this->whereField('volumetitle', $volume);
     }
 
     /**
@@ -79,7 +69,7 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function citation(string $citation): static
     {
-        return $this->where('citation', $citation);
+        return $this->whereField('citation', $citation);
     }
 
     /**
@@ -87,7 +77,7 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function objectCountRange(int $min, int $max): static
     {
-        return $this->where('objectcount', $min . '-' . $max);
+        return $this->whereFieldBetween('objectcount', $min, $max);
     }
 
     /**
@@ -95,15 +85,7 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function minObjectCount(int $count): static
     {
-        return $this->where('objectcount', $count . '-');
-    }
-
-    /**
-     * Filter to primary publications.
-     */
-    public function primaryOnly(bool $primaryOnly = true): static
-    {
-        return $this->where('primaryonly', $primaryOnly ? 1 : 0);
+        return $this->whereFieldBetween('objectcount', $count, null);
     }
 
     /**
@@ -111,6 +93,6 @@ class PublicationQueryBuilder extends QueryBuilder
      */
     public function temporalOrder(): static
     {
-        return $this->where('temporalorder', 1);
+        return $this->sort('chronological');
     }
 }

@@ -4,11 +4,17 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Services\Builders;
 
+use Harvardartmuseums\HamAPI\DTOs\ArtObject;
 use Harvardartmuseums\HamAPI\Services\QueryBuilder;
 
+/**
+ * @extends QueryBuilder<ArtObject>
+ */
 class ObjectQueryBuilder extends QueryBuilder
 {
     protected string $endpoint = 'object';
+
+    protected string $recordClass = ArtObject::class;
 
     /**
      * Filter by classification.
@@ -81,7 +87,7 @@ class ObjectQueryBuilder extends QueryBuilder
      */
     public function exactTitle(string $title): static
     {
-        return $this->where('title', $title);
+        return $this->where('exact_title', $title);
     }
 
     /**
@@ -92,13 +98,6 @@ class ObjectQueryBuilder extends QueryBuilder
         return $this->where('objectnumber', $objectNumber);
     }
 
-    /**
-     * Filter by keyword.
-     */
-    public function keyword(string $keyword): static
-    {
-        return $this->where('keyword', $keyword);
-    }
 
     /**
      * Filter by technique.
@@ -200,7 +199,7 @@ class ObjectQueryBuilder extends QueryBuilder
      */
     public function accessionYear(int $year): static
     {
-        return $this->where('accessionyear', $year);
+        return $this->whereField('accessionyear', $year);
     }
 
     /**
@@ -231,40 +230,6 @@ class ObjectQueryBuilder extends QueryBuilder
     public function division(string|array $division): static
     {
         return $this->where('division', $division);
-    }
-
-    /**
-     * Filter by contact.
-     *
-     * @param string|array<string> $contact
-     */
-    public function contact(string|array $contact): static
-    {
-        return $this->where('contact', $contact);
-    }
-
-    /**
-     * Filter to objects with conservation reports.
-     */
-    public function hasConservationReport(bool $hasReport = true): static
-    {
-        return $this->where('hasconservationreport', $hasReport ? 1 : 0);
-    }
-
-    /**
-     * Filter to objects with technical reports.
-     */
-    public function hasTechnicalReport(bool $hasReport = true): static
-    {
-        return $this->where('hastechnicalreport', $hasReport ? 1 : 0);
-    }
-
-    /**
-     * Filter to objects used by a specific group.
-     */
-    public function usedBy(string $group): static
-    {
-        return $this->where('usedby', ['group' => $group]);
     }
 
     /**

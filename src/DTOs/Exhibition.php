@@ -4,179 +4,130 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\DTOs;
 
-use Carbon\Carbon;
+use Illuminate\Support\Carbon;
 
-class Exhibition
+/**
+ * An /exhibition record.
+ *
+ * @property-read int|null $id
+ * @property-read int|null $exhibitionid
+ * @property-read string|null $title
+ * @property-read string|null $begindate
+ * @property-read string|null $enddate
+ * @property-read int|null $temporalorder
+ * @property-read string|null $url
+ * @property-read string|null $description
+ * @property-read string|null $shortdescription
+ * @property-read string|null $htmldescription
+ * @property-read string|null $primaryimageurl
+ * @property-read array<string, mixed>|null $poster
+ * @property-read array<int, array<string, mixed>>|null $images
+ * @property-read array<int, array<string, mixed>>|null $people
+ * @property-read array<int, array<string, mixed>>|null $venues
+ * @property-read array<int, array<string, mixed>>|null $publications
+ * @property-read string|null $lastupdate
+ */
+class Exhibition extends Record
 {
-    /**
-     * Create a new exhibition instance.
-     *
-     * @param array<string, mixed> $data
-     */
-    public function __construct(
-        public readonly int $id,
-        public readonly string $exhibitionid,
-        public readonly ?string $title,
-        public readonly ?string $description,
-        public readonly ?string $shortdescription,
-        public readonly ?string $begindate,
-        public readonly ?string $enddate,
-        public readonly ?string $temporalorder,
-        public readonly ?string $status,
-        public readonly int $objectcount,
-        public readonly ?string $url,
-        public readonly ?string $textilesurl,
-        public readonly ?string $primaryimageurl,
-        public readonly array $venues,
-        public readonly array $galleries,
-        public readonly array $publications,
-        public readonly array $images,
-        public readonly array $data
-    ) {
-    }
-
-    /**
-     * Create from API response array.
-     *
-     * @param array<string, mixed> $data
-     * @return self
-     */
-    public static function fromArray(array $data): self
-    {
-        return new self(
-            id: $data['id'] ?? 0,
-            exhibitionid: $data['exhibitionid'] ?? '',
-            title: $data['title'] ?? null,
-            description: $data['description'] ?? null,
-            shortdescription: $data['shortdescription'] ?? null,
-            begindate: $data['begindate'] ?? null,
-            enddate: $data['enddate'] ?? null,
-            temporalorder: $data['temporalorder'] ?? null,
-            status: $data['status'] ?? null,
-            objectcount: $data['objectcount'] ?? 0,
-            url: $data['url'] ?? null,
-            textilesurl: $data['textilesurl'] ?? null,
-            primaryimageurl: $data['primaryimageurl'] ?? null,
-            venues: $data['venues'] ?? [],
-            galleries: $data['galleries'] ?? [],
-            publications: $data['publications'] ?? [],
-            images: $data['images'] ?? [],
-            data: $data
-        );
-    }
-
-    /**
-     * Get the display title.
-     */
     public function getDisplayTitle(): string
     {
-        return $this->title ?? 'Untitled Exhibition';
+        return $this->attributes['title'] ?? 'Untitled Exhibition';
     }
 
-    /**
-     * Check if exhibition is currently active.
-     */
-    public function isCurrent(): bool
-    {
-        return $this->status === 'current';
-    }
-
-    /**
-     * Check if exhibition is past.
-     */
-    public function isPast(): bool
-    {
-        return $this->status === 'past';
-    }
-
-    /**
-     * Check if exhibition is upcoming.
-     */
-    public function isUpcoming(): bool
-    {
-        return $this->status === 'upcoming';
-    }
-
-    /**
-     * Check if exhibition has an image.
-     */
-    public function hasImage(): bool
-    {
-        return $this->primaryimageurl !== null || !empty($this->images);
-    }
-
-    /**
-     * Get begin date as Carbon instance.
-     */
     public function getBeginDate(): ?Carbon
     {
-        return $this->begindate ? Carbon::parse($this->begindate) : null;
+        return $this->date('begindate');
     }
 
-    /**
-     * Get end date as Carbon instance.
-     */
     public function getEndDate(): ?Carbon
     {
-        return $this->enddate ? Carbon::parse($this->enddate) : null;
+        return $this->date('enddate');
     }
 
     /**
-     * Get formatted date range.
+     * Whether today falls between the begin and end dates (inclusive).
+     */
+    public function isCurrent(?Carbon $on = null): bool
+    {
+        $on = ($on ?? Carbon::now())->copy()->startOfDay();
+        $begin = $this->getBeginDate();
+        $end = $this->getEndDate();
+
+        return $begin !== null && $begin->lte($on) && ($end === null || $end->gte($on));
+    }
+
+    public function isPast(?Carbon $on = null): bool
+    {
+        $end = $this->getEndDate();
+
+        return $end !== null && $end->lt(($on ?? Carbon::now())->copy()->startOfDay());
+    }
+
+    public function isUpcoming(?Carbon $on = null): bool
+    {
+        $begin = $this->getBeginDate();
+
+        return $begin !== null && $begin->gt(($on ?? Carbon::now())->copy()->startOfDay());
+    }
+
+    public function hasImage(): bool
+    {
+        return ! empty($this->attributes['primaryimageurl'])
+            || ! empty($this->attributes['poster']['imageurl'])
+            || ! empty($this->attributes['images']);
+    }
+
+    /**
+     * Formatted date range, e.g. "September 6, 2011 – April 8, 2012".
      */
     public function getDateRange(): string
     {
         $begin = $this->getBeginDate();
         $end = $this->getEndDate();
 
-        if (!$begin && !$end) {
-            return 'Dates TBD';
+        if ($begin === null) {
+            return $end === null ? 'Dates TBD' : 'Through '.$end->format('F j, Y');
         }
-
-        if ($begin && !$end) {
-            return 'Starting ' . $begin->format('F j, Y');
+        if ($end === null) {
+            return 'Starting '.$begin->format('F j, Y');
         }
-
-        if (!$begin && $end) {
-            return 'Through ' . $end->format('F j, Y');
-        }
-
-        // Both dates exist
         if ($begin->year === $end->year) {
             if ($begin->month === $end->month) {
-                return $begin->format('F j') . '–' . $end->format('j, Y');
+                return $begin->format('F j').'–'.$end->format('j, Y');
             }
-            return $begin->format('F j') . ' – ' . $end->format('F j, Y');
+
+            return $begin->format('F j').' – '.$end->format('F j, Y');
         }
 
-        return $begin->format('F j, Y') . ' – ' . $end->format('F j, Y');
+        return $begin->format('F j, Y').' – '.$end->format('F j, Y');
     }
 
     /**
-     * Get primary venue name.
+     * Name of the first venue, e.g. "Arthur M. Sackler Museum".
      */
     public function getPrimaryVenue(): ?string
     {
-        return $this->venues[0]['name'] ?? null;
+        return $this->get('venues.0.name');
     }
 
     /**
-     * Get gallery names.
-     *
-     * @return array<string>
+     * Whether any venue is a Harvard Art Museums venue.
      */
-    public function getGalleryNames(): array
+    public function isAtHam(): bool
     {
-        return array_map(fn($gallery) => $gallery['name'] ?? '', $this->galleries);
+        foreach ($this->attributes['venues'] ?? [] as $venue) {
+            if (! empty($venue['ishamvenue'])) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
-    /**
-     * Convert to array.
-     *
-     * @return array<string, mixed>
-     */
-    public function toArray(): array
+    private function date(string $field): ?Carbon
     {
-        return $this->data;
+        $value = $this->attributes[$field] ?? null;
+
+        return is_string($value) && $value !== '' ? Carbon::parse($value)->startOfDay() : null;
     }
 }

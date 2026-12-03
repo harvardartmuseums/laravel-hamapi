@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Harvardartmuseums\HamAPI\Providers;
 
 use Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface;
-use Harvardartmuseums\HamAPI\Facades\HamApi as HamApiFacade;
 use Harvardartmuseums\HamAPI\Services\BrowseService;
 use Harvardartmuseums\HamAPI\Services\Builders\ExhibitionQueryBuilder;
+use Harvardartmuseums\HamAPI\Services\Builders\ImageQueryBuilder;
 use Harvardartmuseums\HamAPI\Services\Builders\ObjectQueryBuilder;
 use Harvardartmuseums\HamAPI\Services\Builders\PersonQueryBuilder;
 use Harvardartmuseums\HamAPI\Services\Builders\PublicationQueryBuilder;
@@ -22,15 +22,16 @@ class HamApiServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(
-            __DIR__ . '/../config/hamapi.php',
+            __DIR__ . '/../../config/hamapi.php',
             'hamapi'
         );
 
         // Register the main API client as a singleton
         $this->app->singleton(HamApiClientInterface::class, function ($app) {
-            return new HamApiClient(
-                config('hamapi')
-            );
+            $config = config('hamapi');
+            $config['expose_api_key'] ??= $app->environment('local');
+
+            return new HamApiClient($config);
         });
 
         // Register alias for facade
@@ -68,53 +69,19 @@ class HamApiServiceProvider extends ServiceProvider
             );
         });
 
+        $this->app->bind(ImageQueryBuilder::class, function ($app) {
+            return new ImageQueryBuilder(
+                $app->make(HamApiClientInterface::class)
+            );
+        });
+
         // Register aliases for easy access
         $this->app->alias(BrowseService::class, 'hamapi.browse');
         $this->app->alias(ObjectQueryBuilder::class, 'hamapi.objects');
         $this->app->alias(PersonQueryBuilder::class, 'hamapi.people');
         $this->app->alias(ExhibitionQueryBuilder::class, 'hamapi.exhibitions');
         $this->app->alias(PublicationQueryBuilder::class, 'hamapi.publications');
-
-        // Register backward compatibility bindings for old facades
-        $this->registerBackwardCompatibilityBindings();
-    }
-
-    /**
-     * Register backward compatibility bindings for old facade classes.
-     */
-    protected function registerBackwardCompatibilityBindings(): void
-    {
-        // Map of old binding names to their class implementations
-        $bindings = [
-            'hamclass' => \Harvardartmuseums\HamAPI\Classes\HamClass::class,
-            'hamobject' => \Harvardartmuseums\HamAPI\Classes\HamObject::class,
-            'hamobjectentries' => \Harvardartmuseums\HamAPI\Classes\HamObjectEntries::class,
-            'hamexhibition' => \Harvardartmuseums\HamAPI\Classes\HamExhibition::class,
-            'hamgroup' => \Harvardartmuseums\HamAPI\Classes\HamGroup::class,
-            'hamperson' => \Harvardartmuseums\HamAPI\Classes\HamPerson::class,
-            'hampublication' => \Harvardartmuseums\HamAPI\Classes\HamPublication::class,
-            'hamgallery' => \Harvardartmuseums\HamAPI\Classes\HamGallery::class,
-            'hamplace' => \Harvardartmuseums\HamAPI\Classes\HamPlace::class,
-            'hamclassification' => \Harvardartmuseums\HamAPI\Classes\HamClassification::class,
-            'hamspectrum' => \Harvardartmuseums\HamAPI\Classes\HamSpectrum::class,
-            'hamperiod' => \Harvardartmuseums\HamAPI\Classes\HamPeriod::class,
-            'hamculture' => \Harvardartmuseums\HamAPI\Classes\HamCulture::class,
-            'hamcentury' => \Harvardartmuseums\HamAPI\Classes\HamCentury::class,
-            'hammedium' => \Harvardartmuseums\HamAPI\Classes\HamMedium::class,
-            'hamcustomcollection' => \Harvardartmuseums\HamAPI\Classes\HamCustomCollection::class,
-            'hamcustomcollectionvalue' => \Harvardartmuseums\HamAPI\Classes\HamCustomCollectionValue::class,
-            'hamtechnique' => \Harvardartmuseums\HamAPI\Classes\HamTechnique::class,
-            'hamcolor' => \Harvardartmuseums\HamAPI\Classes\HamColor::class,
-            'hamworktype' => \Harvardartmuseums\HamAPI\Classes\HamWorktype::class,
-            'hamtour' => \Harvardartmuseums\HamAPI\Classes\HamTour::class,
-            'hamuser' => \Harvardartmuseums\HamAPI\Classes\HamUser::class,
-        ];
-
-        foreach ($bindings as $alias => $class) {
-            $this->app->bind($alias, function () use ($class) {
-                return new $class;
-            });
-        }
+        $this->app->alias(ImageQueryBuilder::class, 'hamapi.images');
     }
 
     /**
@@ -124,7 +91,7 @@ class HamApiServiceProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__ . '/../config/hamapi.php' => config_path('hamapi.php'),
+                __DIR__ . '/../../config/hamapi.php' => config_path('hamapi.php'),
             ], 'hamapi-config');
         }
     }
@@ -149,6 +116,8 @@ class HamApiServiceProvider extends ServiceProvider
             'hamapi.exhibitions',
             PublicationQueryBuilder::class,
             'hamapi.publications',
+            ImageQueryBuilder::class,
+            'hamapi.images',
         ];
     }
 }

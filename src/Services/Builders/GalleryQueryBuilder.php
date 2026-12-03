@@ -15,7 +15,7 @@ class GalleryQueryBuilder extends QueryBuilder
      */
     public function name(string $name): static
     {
-        return $this->where('name', $name);
+        return $this->whereField('name', $name);
     }
 
     /**
@@ -31,7 +31,7 @@ class GalleryQueryBuilder extends QueryBuilder
      */
     public function theme(string $theme): static
     {
-        return $this->where('theme', $theme);
+        return $this->whereField('theme', $theme);
     }
 
     /**
@@ -39,7 +39,7 @@ class GalleryQueryBuilder extends QueryBuilder
      */
     public function galleryId(int $galleryId): static
     {
-        return $this->where('galleryid', $galleryId);
+        return $this->where('id', $galleryId);
     }
 
     /**
@@ -47,7 +47,7 @@ class GalleryQueryBuilder extends QueryBuilder
      */
     public function objectCountRange(int $min, int $max): static
     {
-        return $this->where('objectcount', $min . '-' . $max);
+        return $this->whereFieldBetween('objectcount', $min, $max);
     }
 
     /**
@@ -55,7 +55,7 @@ class GalleryQueryBuilder extends QueryBuilder
      */
     public function minObjectCount(int $count): static
     {
-        return $this->where('objectcount', $count . '-');
+        return $this->whereFieldBetween('objectcount', $count, null);
     }
 
     /**

@@ -286,4 +286,35 @@ interface HamApiClientInterface
      * @return array<string, mixed>
      */
     public function get(string $endpoint, array $params = []): array;
+
+    /**
+     * Get a list of images.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function images(array $params = []): array;
+
+    /**
+     * Get a single image.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, mixed>
+     */
+    public function image(int|string $id, array $params = []): array;
+
+    /**
+     * Records similar to the given one, keyed by similarity signal
+     * (GET /{endpoint}/{id}/similar; supported on object and image).
+     * Endpoint filters in $params restrict the neighbours; `size` is per signal.
+     *
+     * @param array<string, mixed> $params
+     * @return array<string, array<int, array<string, mixed>>>
+     */
+    public function similar(string $endpoint, int|string $id, array $params = []): array;
+
+    /**
+     * A copy of this client that never reads from or writes to the cache.
+     */
+    public function withoutCache(): static;
 }
