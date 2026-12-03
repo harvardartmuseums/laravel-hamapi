@@ -7,14 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-03
+
+### Breaking
+- Requires Laravel 12 or 13 and PHP 8.2+ (8.3+ for Laravel 13). 2.0.0 also
+  allowed Laravel 10/11, but was only tested on 12 and 13. Stay on 1.x for
+  Laravel 10 or 11.
+
+### Changed
+- CI matrix covers Laravel 12–13 on PHP 8.2–8.4.
+- Code style applied with Pint; PHPStan analyses `src/` only.
+
 ## [2.0.0] - 2026-12-03
 
 Verified against the current collection-api. See "Upgrading to 2.0" in the
 README for migration steps from 0.x and 1.x.
 
 ### Breaking
-- Requires Laravel 12 or 13 and PHP 8.2+. Laravel 10 and 11 are no longer
-  supported (use 1.x).
 - Query builders return DTOs.
   - `get()`/`all()` return an `ApiResponse`. It is iterable and countable,
     supports array access in the raw API shape, and `toArray()` returns the
@@ -79,7 +88,7 @@ README for migration steps from 0.x and 1.x.
   `Publication::getPublisher()`; `Exhibition::isAtHam()`;
   `ArtObject::isOnView()`.
 - Support for Laravel 13 / Testbench 11 / PHPUnit 12, and a CI matrix
-  covering Laravel 12–13 on PHP 8.2–8.4.
+  covering Laravel 10–13 on PHP 8.1–8.4.
 
 ### Changed
 - API error bodies returned with HTTP 200 (`{"error", "status"}`) now throw
