@@ -11,8 +11,10 @@ A Laravel client for the [Harvard Art Museums API](https://github.com/harvardart
 
 ## Requirements
 
-- PHP 8.1+
-- Laravel 10, 11, 12 or 13
+- PHP 8.2+ (8.3+ for Laravel 13)
+- Laravel 12 or 13
+
+For Laravel 10 or 11, stay on the 1.x line.
 
 ## Installation
 

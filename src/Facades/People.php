@@ -6,10 +6,8 @@ namespace Harvardartmuseums\HamAPI\Facades;
 
 use Harvardartmuseums\HamAPI\DTOs\ApiResponse;
 use Harvardartmuseums\HamAPI\DTOs\Record;
-use Harvardartmuseums\HamAPI\DTOs\SimilarResults;
 use Harvardartmuseums\HamAPI\Services\Builders\PersonQueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\LazyCollection;
 
@@ -59,7 +57,7 @@ use Illuminate\Support\LazyCollection;
  * @method static PersonQueryBuilder aggregations(array $aggregations)
  * @method static PersonQueryBuilder search(string $query)
  *
- * @see \Harvardartmuseums\HamAPI\Services\Builders\PersonQueryBuilder
+ * @see PersonQueryBuilder
  */
 class People extends Facade
 {

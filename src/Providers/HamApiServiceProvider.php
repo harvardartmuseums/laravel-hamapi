@@ -22,7 +22,7 @@ class HamApiServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(
-            __DIR__ . '/../../config/hamapi.php',
+            __DIR__.'/../../config/hamapi.php',
             'hamapi'
         );
 
@@ -91,7 +91,7 @@ class HamApiServiceProvider extends ServiceProvider
     {
         if ($this->app->runningInConsole()) {
             $this->publishes([
-                __DIR__ . '/../../config/hamapi.php' => config_path('hamapi.php'),
+                __DIR__.'/../../config/hamapi.php' => config_path('hamapi.php'),
             ], 'hamapi-config');
         }
     }

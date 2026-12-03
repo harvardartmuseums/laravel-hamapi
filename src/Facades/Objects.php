@@ -9,7 +9,6 @@ use Harvardartmuseums\HamAPI\DTOs\Record;
 use Harvardartmuseums\HamAPI\DTOs\SimilarResults;
 use Harvardartmuseums\HamAPI\Services\Builders\ObjectQueryBuilder;
 use Illuminate\Pagination\LengthAwarePaginator;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Facade;
 use Illuminate\Support\LazyCollection;
 
@@ -76,7 +75,7 @@ use Illuminate\Support\LazyCollection;
  * @method static ObjectQueryBuilder aggregations(array $aggregations)
  * @method static ObjectQueryBuilder search(string $query)
  *
- * @see \Harvardartmuseums\HamAPI\Services\Builders\ObjectQueryBuilder
+ * @see ObjectQueryBuilder
  */
 class Objects extends Facade
 {

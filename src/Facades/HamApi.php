@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Facades;
 
+use Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface;
 use Illuminate\Support\Facades\Facade;
 
 /**
@@ -48,7 +49,7 @@ use Illuminate\Support\Facades\Facade;
  * @method static array similar(string $endpoint, int|string $id, array $params = [])
  * @method static \Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface withoutCache()
  *
- * @see \Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface
+ * @see HamApiClientInterface
  */
 class HamApi extends Facade
 {

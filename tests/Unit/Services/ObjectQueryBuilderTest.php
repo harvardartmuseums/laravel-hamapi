@@ -12,6 +12,7 @@ use Mockery;
 class ObjectQueryBuilderTest extends TestCase
 {
     protected HamApiClientInterface $mockClient;
+
     protected ObjectQueryBuilder $builder;
 
     protected function setUp(): void
@@ -230,7 +231,7 @@ class ObjectQueryBuilderTest extends TestCase
                 'hasimage' => 1,
                 'size' => 20,
                 'sort' => 'rank',
-                'sortorder' => 'desc'
+                'sortorder' => 'desc',
             ])
             ->once()
             ->andReturn($expectedResult);

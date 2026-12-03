@@ -9,7 +9,8 @@ interface HamApiClientInterface
     /**
      * Get objects from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function objects(array $params = []): array;
@@ -17,8 +18,8 @@ interface HamApiClientInterface
     /**
      * Get a single object by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function object(int|string $id, array $params = []): array;
@@ -26,7 +27,8 @@ interface HamApiClientInterface
     /**
      * Get exhibitions from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function exhibitions(array $params = []): array;
@@ -34,8 +36,8 @@ interface HamApiClientInterface
     /**
      * Get a single exhibition by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function exhibition(int|string $id, array $params = []): array;
@@ -43,7 +45,8 @@ interface HamApiClientInterface
     /**
      * Get publications from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function publications(array $params = []): array;
@@ -51,8 +54,8 @@ interface HamApiClientInterface
     /**
      * Get a single publication by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function publication(int|string $id, array $params = []): array;
@@ -60,7 +63,8 @@ interface HamApiClientInterface
     /**
      * Get galleries from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function galleries(array $params = []): array;
@@ -68,8 +72,8 @@ interface HamApiClientInterface
     /**
      * Get a single gallery by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function gallery(int|string $id, array $params = []): array;
@@ -77,7 +81,8 @@ interface HamApiClientInterface
     /**
      * Get people from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function people(array $params = []): array;
@@ -85,8 +90,8 @@ interface HamApiClientInterface
     /**
      * Get a single person by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function person(int|string $id, array $params = []): array;
@@ -94,7 +99,8 @@ interface HamApiClientInterface
     /**
      * Get classifications from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function classifications(array $params = []): array;
@@ -102,8 +108,8 @@ interface HamApiClientInterface
     /**
      * Get a single classification by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function classification(int|string $id, array $params = []): array;
@@ -111,7 +117,8 @@ interface HamApiClientInterface
     /**
      * Get periods from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function periods(array $params = []): array;
@@ -119,8 +126,8 @@ interface HamApiClientInterface
     /**
      * Get a single period by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function period(int|string $id, array $params = []): array;
@@ -128,7 +135,8 @@ interface HamApiClientInterface
     /**
      * Get cultures from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function cultures(array $params = []): array;
@@ -136,8 +144,8 @@ interface HamApiClientInterface
     /**
      * Get a single culture by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function culture(int|string $id, array $params = []): array;
@@ -145,7 +153,8 @@ interface HamApiClientInterface
     /**
      * Get mediums from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function mediums(array $params = []): array;
@@ -153,8 +162,8 @@ interface HamApiClientInterface
     /**
      * Get a single medium by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function medium(int|string $id, array $params = []): array;
@@ -162,7 +171,8 @@ interface HamApiClientInterface
     /**
      * Get techniques from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function techniques(array $params = []): array;
@@ -170,8 +180,8 @@ interface HamApiClientInterface
     /**
      * Get a single technique by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function technique(int|string $id, array $params = []): array;
@@ -179,7 +189,8 @@ interface HamApiClientInterface
     /**
      * Get worktypes from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function worktypes(array $params = []): array;
@@ -187,8 +198,8 @@ interface HamApiClientInterface
     /**
      * Get a single worktype by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function worktype(int|string $id, array $params = []): array;
@@ -196,7 +207,8 @@ interface HamApiClientInterface
     /**
      * Get places from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function places(array $params = []): array;
@@ -204,8 +216,8 @@ interface HamApiClientInterface
     /**
      * Get a single place by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function place(int|string $id, array $params = []): array;
@@ -213,7 +225,8 @@ interface HamApiClientInterface
     /**
      * Get centuries from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function centuries(array $params = []): array;
@@ -221,8 +234,8 @@ interface HamApiClientInterface
     /**
      * Get a single century by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function century(int|string $id, array $params = []): array;
@@ -230,7 +243,8 @@ interface HamApiClientInterface
     /**
      * Get colors from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function colors(array $params = []): array;
@@ -238,8 +252,8 @@ interface HamApiClientInterface
     /**
      * Get a single color by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function color(int|string $id, array $params = []): array;
@@ -247,7 +261,8 @@ interface HamApiClientInterface
     /**
      * Get spectra from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function spectra(array $params = []): array;
@@ -255,8 +270,8 @@ interface HamApiClientInterface
     /**
      * Get a single spectrum by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function spectrum(int|string $id, array $params = []): array;
@@ -264,7 +279,8 @@ interface HamApiClientInterface
     /**
      * Get groups from the API.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function groups(array $params = []): array;
@@ -272,8 +288,8 @@ interface HamApiClientInterface
     /**
      * Get a single group by ID.
      *
-     * @param int|string $id
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function group(int|string $id, array $params = []): array;
@@ -281,8 +297,8 @@ interface HamApiClientInterface
     /**
      * Execute a generic API request.
      *
-     * @param string $endpoint
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function get(string $endpoint, array $params = []): array;
@@ -290,7 +306,8 @@ interface HamApiClientInterface
     /**
      * Get a list of images.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function images(array $params = []): array;
@@ -298,7 +315,8 @@ interface HamApiClientInterface
     /**
      * Get a single image.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, mixed>
      */
     public function image(int|string $id, array $params = []): array;
@@ -308,7 +326,8 @@ interface HamApiClientInterface
      * (GET /{endpoint}/{id}/similar; supported on object and image).
      * Endpoint filters in $params restrict the neighbours; `size` is per signal.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
+     *
      * @return array<string, array<int, array<string, mixed>>>
      */
     public function similar(string $endpoint, int|string $id, array $params = []): array;

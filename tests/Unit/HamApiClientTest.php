@@ -9,6 +9,7 @@ use Harvardartmuseums\HamAPI\Exceptions\ApiKeyMissingException;
 use Harvardartmuseums\HamAPI\Exceptions\ApiRequestException;
 use Harvardartmuseums\HamAPI\Services\HamApiClient;
 use Harvardartmuseums\HamAPI\Tests\TestCase;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
 class HamApiClientTest extends TestCase
@@ -66,18 +67,18 @@ class HamApiClientTest extends TestCase
                     'objectnumber' => '1234',
                 ]);
             }
-            
+
             // Prevent stray requests
             return Http::response(['error' => 'Unexpected request', 'url' => $url], 404);
         });
-        
+
         // Disable caching and clear cache to ensure HTTP request is made
         config(['hamapi.cache.enabled' => false]);
-        \Illuminate\Support\Facades\Cache::flush();
-        
+        Cache::flush();
+
         // Clear the singleton instance so we get a fresh client with new config
         app()->forgetInstance(HamApiClientInterface::class);
-        
+
         // Recreate client to pick up disabled cache config
         $this->client = app(HamApiClientInterface::class);
 
@@ -92,19 +93,20 @@ class HamApiClientTest extends TestCase
     {
         Http::fake(function ($request) {
             $url = $request->url();
-            if (str_contains($url, '/object') && !str_contains($url, '/object/')) {
+            if (str_contains($url, '/object') && ! str_contains($url, '/object/')) {
                 return Http::response(['error' => 'Unauthorized'], 401);
             }
+
             return Http::response(['error' => 'Unexpected request'], 404);
         });
 
         // Disable caching to ensure HTTP request is made
         config(['hamapi.cache.enabled' => false]);
-        \Illuminate\Support\Facades\Cache::flush();
-        
+        Cache::flush();
+
         // Clear the singleton instance so we get a fresh client with new config
         app()->forgetInstance(HamApiClientInterface::class);
-        
+
         // Recreate client to pick up disabled cache config
         $this->client = app(HamApiClientInterface::class);
 
@@ -122,11 +124,11 @@ class HamApiClientTest extends TestCase
 
         // Disable caching to ensure HTTP request is made
         config(['hamapi.cache.enabled' => false]);
-        \Illuminate\Support\Facades\Cache::flush();
-        
+        Cache::flush();
+
         // Clear the singleton instance so we get a fresh client with new config
         app()->forgetInstance(HamApiClientInterface::class);
-        
+
         // Recreate client to pick up disabled cache config
         $this->client = app(HamApiClientInterface::class);
 
@@ -134,6 +136,7 @@ class HamApiClientTest extends TestCase
 
         Http::assertSent(function ($request) {
             $url = $request->url();
+
             // Check that API key is included in the request URL
             return str_contains($url, 'apikey');
         });
@@ -183,7 +186,7 @@ class HamApiClientTest extends TestCase
 
         // Disable caching to ensure HTTP request is made
         config(['hamapi.cache.enabled' => false]);
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
         app()->forgetInstance(HamApiClientInterface::class);
         $this->client = app(HamApiClientInterface::class);
 
@@ -191,6 +194,7 @@ class HamApiClientTest extends TestCase
 
         Http::assertSent(function ($request) {
             $url = $request->url();
+
             return str_contains($url, 'size=5') && str_contains($url, 'sort=title');
         });
     }
@@ -202,12 +206,13 @@ class HamApiClientTest extends TestCase
             if (str_contains($url, 'custom/endpoint')) {
                 return Http::response(['data' => 'custom response']);
             }
+
             return Http::response(['error' => 'Unexpected request'], 404);
         });
 
         // Disable caching to ensure HTTP request is made
         config(['hamapi.cache.enabled' => false]);
-        \Illuminate\Support\Facades\Cache::flush();
+        Cache::flush();
         app()->forgetInstance(HamApiClientInterface::class);
         $this->client = app(HamApiClientInterface::class);
 

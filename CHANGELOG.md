@@ -13,6 +13,8 @@ Verified against the current collection-api. See "Upgrading to 2.0" in the
 README for migration steps from 0.x and 1.x.
 
 ### Breaking
+- Requires Laravel 12 or 13 and PHP 8.2+. Laravel 10 and 11 are no longer
+  supported (use 1.x).
 - Query builders return DTOs.
   - `get()`/`all()` return an `ApiResponse`. It is iterable and countable,
     supports array access in the raw API shape, and `toArray()` returns the
@@ -77,7 +79,7 @@ README for migration steps from 0.x and 1.x.
   `Publication::getPublisher()`; `Exhibition::isAtHam()`;
   `ArtObject::isOnView()`.
 - Support for Laravel 13 / Testbench 11 / PHPUnit 12, and a CI matrix
-  covering Laravel 10–13 on PHP 8.1–8.4.
+  covering Laravel 12–13 on PHP 8.2–8.4.
 
 ### Changed
 - API error bodies returned with HTTP 200 (`{"error", "status"}`) now throw

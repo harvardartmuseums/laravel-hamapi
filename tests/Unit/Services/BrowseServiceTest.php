@@ -12,6 +12,7 @@ use Mockery;
 class BrowseServiceTest extends TestCase
 {
     protected HamApiClientInterface $mockClient;
+
     protected BrowseService $browseService;
 
     protected function setUp(): void
@@ -128,7 +129,7 @@ class BrowseServiceTest extends TestCase
             'century' => '19th century',
             'culture' => 'French',
             'onview' => true,
-            'hasimage' => true
+            'hasimage' => true,
         ];
 
         $result = $this->browseService->search($filters);
@@ -149,7 +150,7 @@ class BrowseServiceTest extends TestCase
 
         $result = $this->browseService->browseGallery(1200, [
             'limit' => 24,
-            'sort' => 'title'
+            'sort' => 'title',
         ]);
 
         $this->assertEquals(50, $result['info']['totalrecords']);
@@ -166,7 +167,7 @@ class BrowseServiceTest extends TestCase
             ->andReturn(['info' => ['totalrecords' => 30], 'records' => []]);
 
         $result = $this->browseService->browseExhibition(5000, [
-            'hasimage' => true
+            'hasimage' => true,
         ]);
 
         $this->assertEquals(30, $result['info']['totalrecords']);
@@ -183,7 +184,7 @@ class BrowseServiceTest extends TestCase
             ->andReturn(['info' => ['totalrecords' => 25], 'records' => []]);
 
         $result = $this->browseService->browsePerson(123, [
-            'role' => 'Artist'
+            'role' => 'Artist',
         ]);
 
         $this->assertEquals(25, $result['info']['totalrecords']);
@@ -201,7 +202,7 @@ class BrowseServiceTest extends TestCase
             ->andReturn(['info' => ['totalrecords' => 100], 'records' => []]);
 
         $result = $this->browseService->browseOnView([
-            'classification' => 'Sculpture'
+            'classification' => 'Sculpture',
         ]);
 
         $this->assertEquals(100, $result['info']['totalrecords']);

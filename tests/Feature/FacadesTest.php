@@ -18,6 +18,7 @@ use Harvardartmuseums\HamAPI\Services\Builders\ObjectQueryBuilder;
 use Harvardartmuseums\HamAPI\Services\Builders\PersonQueryBuilder;
 use Harvardartmuseums\HamAPI\Services\Builders\PublicationQueryBuilder;
 use Harvardartmuseums\HamAPI\Tests\TestCase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Http;
 
 class FacadesTest extends TestCase
@@ -124,7 +125,7 @@ class FacadesTest extends TestCase
         $peopleBuilder = \HamPeople::query();
         $exhibitionsBuilder = \HamExhibitions::query();
         $publicationsBuilder = \HamPublications::query();
-        
+
         $this->assertInstanceOf(ObjectQueryBuilder::class, $objectsBuilder);
         $this->assertInstanceOf(PersonQueryBuilder::class, $peopleBuilder);
         $this->assertInstanceOf(ExhibitionQueryBuilder::class, $exhibitionsBuilder);
@@ -134,7 +135,7 @@ class FacadesTest extends TestCase
     public function test_facades_can_find_by_id(): void
     {
         // Replace the catch-all fake from setUp() so each endpoint answers itself.
-        Http::swap(new \Illuminate\Http\Client\Factory());
+        Http::swap(new Factory);
         Http::preventStrayRequests();
         Http::fake([
             '*/object/123*' => Http::response(['id' => 123, 'title' => 'Test Object']),

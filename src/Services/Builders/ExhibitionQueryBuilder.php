@@ -35,7 +35,7 @@ class ExhibitionQueryBuilder extends QueryBuilder
     /**
      * Filter by venue.
      *
-     * @param string|array<string> $venue
+     * @param  string|array<string>  $venue
      */
     public function venue(string|array $venue): static
     {

@@ -22,11 +22,8 @@ class BrowseService
     /**
      * Search objects with various filters.
      *
-     * @param array<string, mixed> $filters
-     * @param int $offset
-     * @param int $limit
-     * @param string $orderBy
-     * @param string $direction
+     * @param  array<string, mixed>  $filters
+     *
      * @return ApiResponse<ArtObject>
      */
     public function search(
@@ -45,11 +42,11 @@ class BrowseService
             ->sortOrder($direction);
 
         // Handle search query with special cases
-        if (!empty($filters['q'])) {
+        if (! empty($filters['q'])) {
             $query = $filters['q'];
 
             // Try exact gallery match first if on view
-            if (!empty($filters['onview'])) {
+            if (! empty($filters['onview'])) {
                 $galleryResult = $this->tryGallerySearch($builder, $filters);
                 if ($galleryResult && $galleryResult->getTotalRecords() > 0) {
                     return $galleryResult;
@@ -75,8 +72,8 @@ class BrowseService
     /**
      * Try searching by gallery number.
      *
-     * @param ObjectQueryBuilder $builder
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
+     *
      * @return ApiResponse<ArtObject>|null
      */
     protected function tryGallerySearch(ObjectQueryBuilder $builder, array $filters): ?ApiResponse
@@ -98,8 +95,8 @@ class BrowseService
     /**
      * Try searching by object number.
      *
-     * @param ObjectQueryBuilder $builder
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
+     *
      * @return ApiResponse<ArtObject>|null
      */
     protected function tryObjectNumberSearch(ObjectQueryBuilder $builder, array $filters): ?ApiResponse
@@ -121,9 +118,8 @@ class BrowseService
     /**
      * Apply filters to the query builder.
      *
-     * @param ObjectQueryBuilder $builder
-     * @param array<string, mixed> $filters
-     * @param array<string> $exclude
+     * @param  array<string, mixed>  $filters
+     * @param  array<string>  $exclude
      */
     protected function applyFilters(ObjectQueryBuilder $builder, array $filters, array $exclude = []): void
     {
@@ -144,21 +140,21 @@ class BrowseService
         ];
 
         foreach ($filterMap as $filterKey => $method) {
-            if (!empty($filters[$filterKey]) && !in_array($filterKey, $exclude)) {
+            if (! empty($filters[$filterKey]) && ! in_array($filterKey, $exclude)) {
                 $builder->$method($filters[$filterKey]);
             }
         }
 
         // Handle special filters
-        if (!empty($filters['onview']) && !in_array('onview', $exclude)) {
+        if (! empty($filters['onview']) && ! in_array('onview', $exclude)) {
             $builder->onView(true);
         }
 
-        if (!empty($filters['hasimage'])) {
+        if (! empty($filters['hasimage'])) {
             $builder->hasImage(true);
         }
 
-        if (!empty($filters['custom']) && is_array($filters['custom'])) {
+        if (! empty($filters['custom']) && is_array($filters['custom'])) {
             $builder->custom($filters['custom']);
         }
     }
@@ -166,8 +162,8 @@ class BrowseService
     /**
      * Get objects for a specific gallery.
      *
-     * @param string|int $gallery
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
+     *
      * @return ApiResponse<ArtObject>
      */
     public function browseGallery(string|int $gallery, array $options = []): ApiResponse
@@ -180,7 +176,7 @@ class BrowseService
             ->sort($options['sort'] ?? 'rank')
             ->sortOrder($options['direction'] ?? 'asc');
 
-        if (!empty($options['hasimage'])) {
+        if (! empty($options['hasimage'])) {
             $builder->hasImage(true);
         }
 
@@ -190,8 +186,8 @@ class BrowseService
     /**
      * Get objects for a specific exhibition.
      *
-     * @param string|int $exhibition
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
+     *
      * @return ApiResponse<ArtObject>
      */
     public function browseExhibition(string|int $exhibition, array $options = []): ApiResponse
@@ -204,7 +200,7 @@ class BrowseService
             ->sort($options['sort'] ?? 'rank')
             ->sortOrder($options['direction'] ?? 'asc');
 
-        if (!empty($options['hasimage'])) {
+        if (! empty($options['hasimage'])) {
             $builder->hasImage(true);
         }
 
@@ -214,8 +210,8 @@ class BrowseService
     /**
      * Get objects by a specific person.
      *
-     * @param string|int $person
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
+     *
      * @return ApiResponse<ArtObject>
      */
     public function browsePerson(string|int $person, array $options = []): ApiResponse
@@ -228,11 +224,11 @@ class BrowseService
             ->sort($options['sort'] ?? 'rank')
             ->sortOrder($options['direction'] ?? 'asc');
 
-        if (!empty($options['hasimage'])) {
+        if (! empty($options['hasimage'])) {
             $builder->hasImage(true);
         }
 
-        if (!empty($options['role'])) {
+        if (! empty($options['role'])) {
             $builder->where('role', $options['role']);
         }
 
@@ -242,7 +238,8 @@ class BrowseService
     /**
      * Get objects on view.
      *
-     * @param array<string, mixed> $options
+     * @param  array<string, mixed>  $options
+     *
      * @return ApiResponse<ArtObject>
      */
     public function browseOnView(array $options = []): ApiResponse
@@ -255,11 +252,11 @@ class BrowseService
             ->sort($options['sort'] ?? 'gallery')
             ->sortOrder($options['direction'] ?? 'asc');
 
-        if (!empty($options['hasimage'])) {
+        if (! empty($options['hasimage'])) {
             $builder->hasImage(true);
         }
 
-        if (!empty($options['classification'])) {
+        if (! empty($options['classification'])) {
             $builder->classification($options['classification']);
         }
 
@@ -269,8 +266,8 @@ class BrowseService
     /**
      * Get random objects.
      *
-     * @param int $count
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
+     *
      * @return ApiResponse<ArtObject>
      */
     public function random(int $count = 12, array $filters = []): ApiResponse
@@ -291,7 +288,8 @@ class BrowseService
      * concrete, interpretive, mixed). Filters use the same keys as search()
      * and restrict the neighbours, e.g. ['onview' => true, 'hasimage' => 1].
      *
-     * @param array<string, mixed> $filters
+     * @param  array<string, mixed>  $filters
+     *
      * @return SimilarResults<ArtObject>
      */
     public function similar(int|string $objectId, array $filters = [], int $limit = 12): SimilarResults

@@ -19,8 +19,11 @@ use Illuminate\Support\Facades\Log;
 class HamApiClient implements HamApiClientInterface
 {
     private array $config;
+
     private string $apiKey;
+
     private string $baseUrl;
+
     private bool $exposeApiKey;
 
     /**
@@ -36,7 +39,7 @@ class HamApiClient implements HamApiClientInterface
         $this->exposeApiKey = (bool) ($config['expose_api_key'] ?? false);
 
         if (empty($this->apiKey)) {
-            throw new ApiKeyMissingException();
+            throw new ApiKeyMissingException;
         }
     }
 
@@ -372,7 +375,7 @@ class HamApiClient implements HamApiClientInterface
      */
     public function similar(string $endpoint, int|string $id, array $params = []): array
     {
-        return $this->makeRequest(trim($endpoint, '/') . '/' . rawurlencode((string) $id) . '/similar', $params);
+        return $this->makeRequest(trim($endpoint, '/').'/'.rawurlencode((string) $id).'/similar', $params);
     }
 
     /**
@@ -386,10 +389,11 @@ class HamApiClient implements HamApiClientInterface
     /**
      * Get a collection of resources.
      *
-     * @param string $resource
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $params
+     *
      * @throws ApiRequestException
+     *
+     * @return array<string, mixed>
      */
     private function getCollection(string $resource, array $params = []): array
     {
@@ -402,11 +406,11 @@ class HamApiClient implements HamApiClientInterface
     /**
      * Get a single resource by ID.
      *
-     * @param string $resource
-     * @param int|string $id
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $params
+     *
      * @throws ApiRequestException
+     *
+     * @return array<string, mixed>
      */
     private function getResource(string $resource, int|string $id, array $params = []): array
     {
@@ -418,10 +422,11 @@ class HamApiClient implements HamApiClientInterface
     /**
      * Make an API request.
      *
-     * @param string $endpoint
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $params
+     *
      * @throws ApiRequestException
+     *
+     * @return array<string, mixed>
      */
     private function makeRequest(string $endpoint, array $params = []): array
     {
@@ -436,7 +441,7 @@ class HamApiClient implements HamApiClientInterface
             return Cache::remember(
                 $cacheKey,
                 $this->config['cache']['ttl'] ?? 900,
-                fn() => $this->executeRequest($endpoint, $params)
+                fn () => $this->executeRequest($endpoint, $params)
             );
         }
 
@@ -446,10 +451,11 @@ class HamApiClient implements HamApiClientInterface
     /**
      * Execute the actual HTTP request.
      *
-     * @param string $endpoint
-     * @param array<string, mixed> $params
-     * @return array<string, mixed>
+     * @param  array<string, mixed>  $params
+     *
      * @throws ApiRequestException
+     *
+     * @return array<string, mixed>
      */
     private function executeRequest(string $endpoint, array $params): array
     {
@@ -459,7 +465,7 @@ class HamApiClient implements HamApiClientInterface
             $this->logRequest($endpoint, $params, $url);
 
             $response = $this->http()->get($endpoint, $params);
-            
+
             // Check if response was successful - throw exception if not
             // This ensures exceptions are thrown even with HTTP fakes
             if (! $response->successful()) {
@@ -468,7 +474,7 @@ class HamApiClient implements HamApiClientInterface
                 $exceptionClass = $response->status() === 404 ? RecordNotFoundException::class : ApiRequestException::class;
 
                 throw new $exceptionClass(
-                    'HAM API request failed: HTTP request returned status code ' . $response->status(),
+                    'HAM API request failed: HTTP request returned status code '.$response->status(),
                     $response->status(),
                     $response->body(),
                     null,
@@ -488,7 +494,7 @@ class HamApiClient implements HamApiClientInterface
             // {"error": "...", "status": N} body.
             if (isset($data['error']) && ! isset($data['records'])) {
                 $status = (int) ($data['status'] ?? 500);
-                $message = 'HAM API request failed: ' . (is_string($data['error']) ? $data['error'] : json_encode($data['error']));
+                $message = 'HAM API request failed: '.(is_string($data['error']) ? $data['error'] : json_encode($data['error']));
                 $exceptionClass = $status === 404 ? RecordNotFoundException::class : ApiRequestException::class;
 
                 $this->logError($endpoint, new \RuntimeException($message), $url, $status);
@@ -514,7 +520,7 @@ class HamApiClient implements HamApiClientInterface
             $this->logError($endpoint, $e, $url);
 
             throw new ApiRequestException(
-                'HAM API request failed: ' . $e->getMessage(),
+                'HAM API request failed: '.$e->getMessage(),
                 $e->response->status(),
                 $e->response->body(),
                 $e,
@@ -524,7 +530,7 @@ class HamApiClient implements HamApiClientInterface
             $this->logError($endpoint, $e, $url);
 
             throw new ApiRequestException(
-                'Unexpected error during HAM API request: ' . $e->getMessage(),
+                'Unexpected error during HAM API request: '.$e->getMessage(),
                 0,
                 null,
                 $e,
@@ -536,9 +542,7 @@ class HamApiClient implements HamApiClientInterface
     /**
      * Generate a cache key for the request.
      *
-     * @param string $endpoint
-     * @param array<string, mixed> $params
-     * @return string
+     * @param  array<string, mixed>  $params
      */
     private function generateCacheKey(string $endpoint, array $params): string
     {
@@ -556,12 +560,11 @@ class HamApiClient implements HamApiClientInterface
     /**
      * Log the request.
      *
-     * @param string $endpoint
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
      */
     private function logRequest(string $endpoint, array $params, string $url): void
     {
-        if (!($this->config['logging']['enabled'] ?? true)) {
+        if (! ($this->config['logging']['enabled'] ?? true)) {
             return;
         }
 
@@ -577,7 +580,7 @@ class HamApiClient implements HamApiClientInterface
      * The full request URL for logs and exceptions; the key is only
      * included when expose_api_key is enabled.
      *
-     * @param array<string, mixed> $params
+     * @param  array<string, mixed>  $params
      */
     private function requestUrl(string $endpoint, array $params): string
     {
@@ -587,19 +590,17 @@ class HamApiClient implements HamApiClientInterface
 
         $query = http_build_query($params, '', '&', PHP_QUERY_RFC3986);
 
-        return $this->baseUrl . '/' . ltrim($endpoint, '/') . ($query !== '' ? '?' . $query : '');
+        return $this->baseUrl.'/'.ltrim($endpoint, '/').($query !== '' ? '?'.$query : '');
     }
 
     /**
      * Log the response.
      *
-     * @param string $endpoint
-     * @param int $statusCode
-     * @param array<string, mixed> $data
+     * @param  array<string, mixed>  $data
      */
     private function logResponse(string $endpoint, int $statusCode, array $data): void
     {
-        if (!($this->config['logging']['enabled'] ?? true)) {
+        if (! ($this->config['logging']['enabled'] ?? true)) {
             return;
         }
 
@@ -613,13 +614,10 @@ class HamApiClient implements HamApiClientInterface
 
     /**
      * Log an error.
-     *
-     * @param string $endpoint
-     * @param \Exception $exception
      */
     private function logError(string $endpoint, \Exception $exception, ?string $url = null, ?int $status = null): void
     {
-        if (!($this->config['logging']['enabled'] ?? true)) {
+        if (! ($this->config['logging']['enabled'] ?? true)) {
             return;
         }
 

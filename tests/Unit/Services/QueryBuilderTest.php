@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Harvardartmuseums\HamAPI\Tests\Unit\Services;
 
 use Harvardartmuseums\HamAPI\Contracts\HamApiClientInterface;
+use Harvardartmuseums\HamAPI\DTOs\ArtObject;
 use Harvardartmuseums\HamAPI\Services\Builders\ObjectQueryBuilder;
 use Harvardartmuseums\HamAPI\Tests\TestCase;
 use Mockery;
@@ -12,6 +13,7 @@ use Mockery;
 class QueryBuilderTest extends TestCase
 {
     protected HamApiClientInterface $mockClient;
+
     protected ObjectQueryBuilder $builder;
 
     protected function setUp(): void
@@ -199,7 +201,7 @@ class QueryBuilderTest extends TestCase
 
         $result = $this->builder->find(123);
 
-        $this->assertInstanceOf(\Harvardartmuseums\HamAPI\DTOs\ArtObject::class, $result);
+        $this->assertInstanceOf(ArtObject::class, $result);
         $this->assertEquals(['id' => 123], $result->toArray());
     }
 
@@ -212,7 +214,7 @@ class QueryBuilderTest extends TestCase
 
         $result = $this->builder->first();
 
-        $this->assertInstanceOf(\Harvardartmuseums\HamAPI\DTOs\ArtObject::class, $result);
+        $this->assertInstanceOf(ArtObject::class, $result);
         $this->assertEquals(['id' => 1], $result->toArray());
     }
 

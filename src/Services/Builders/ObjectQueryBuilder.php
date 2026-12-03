@@ -19,7 +19,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by classification.
      *
-     * @param string|array<string> $classification
+     * @param  string|array<string>  $classification
      */
     public function classification(string|array $classification): static
     {
@@ -29,7 +29,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by gallery.
      *
-     * @param string|array<string>|int|array<int> $gallery
+     * @param  string|array<string>|int|array<int>  $gallery
      */
     public function gallery(string|array|int $gallery): static
     {
@@ -39,7 +39,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by century.
      *
-     * @param string|array<string> $century
+     * @param  string|array<string>  $century
      */
     public function century(string|array $century): static
     {
@@ -49,7 +49,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by culture.
      *
-     * @param string|array<string> $culture
+     * @param  string|array<string>  $culture
      */
     public function culture(string|array $culture): static
     {
@@ -59,7 +59,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by person (ID or name).
      *
-     * @param string|array<string>|int|array<int> $person
+     * @param  string|array<string>|int|array<int>  $person
      */
     public function person(string|array|int $person): static
     {
@@ -98,11 +98,10 @@ class ObjectQueryBuilder extends QueryBuilder
         return $this->where('objectnumber', $objectNumber);
     }
 
-
     /**
      * Filter by technique.
      *
-     * @param string|array<string> $technique
+     * @param  string|array<string>  $technique
      */
     public function technique(string|array $technique): static
     {
@@ -112,7 +111,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by medium.
      *
-     * @param string|array<string> $medium
+     * @param  string|array<string>  $medium
      */
     public function medium(string|array $medium): static
     {
@@ -122,7 +121,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by place.
      *
-     * @param string|array<string> $place
+     * @param  string|array<string>  $place
      */
     public function place(string|array $place): static
     {
@@ -132,7 +131,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by worktype.
      *
-     * @param string|array<string> $worktype
+     * @param  string|array<string>  $worktype
      */
     public function worktype(string|array $worktype): static
     {
@@ -142,7 +141,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by color.
      *
-     * @param string|array<string> $color
+     * @param  string|array<string>  $color
      */
     public function color(string|array $color): static
     {
@@ -152,7 +151,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by period.
      *
-     * @param string|array<string> $period
+     * @param  string|array<string>  $period
      */
     public function period(string|array $period): static
     {
@@ -175,6 +174,7 @@ class ObjectQueryBuilder extends QueryBuilder
         if ($onView) {
             return $this->where('gallery', 'any');
         }
+
         return $this;
     }
 
@@ -191,7 +191,7 @@ class ObjectQueryBuilder extends QueryBuilder
      */
     public function dateRange(int $yearStart, int $yearEnd): static
     {
-        return $this->where('yearmade', $yearStart . '-' . $yearEnd);
+        return $this->where('yearmade', $yearStart.'-'.$yearEnd);
     }
 
     /**
@@ -205,7 +205,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by verification level.
      *
-     * @param string|array<string> $level
+     * @param  string|array<string>  $level
      */
     public function verificationLevel(string|array $level): static
     {
@@ -215,7 +215,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by department.
      *
-     * @param string|array<string> $department
+     * @param  string|array<string>  $department
      */
     public function department(string|array $department): static
     {
@@ -225,7 +225,7 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Filter by division.
      *
-     * @param string|array<string> $division
+     * @param  string|array<string>  $division
      */
     public function division(string|array $division): static
     {
@@ -235,13 +235,14 @@ class ObjectQueryBuilder extends QueryBuilder
     /**
      * Add custom parameters.
      *
-     * @param array<string, mixed> $custom
+     * @param  array<string, mixed>  $custom
      */
     public function custom(array $custom): static
     {
         foreach ($custom as $key => $value) {
             $this->where($key, $value);
         }
+
         return $this;
     }
 }

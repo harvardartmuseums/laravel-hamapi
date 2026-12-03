@@ -55,7 +55,7 @@ class PersonQueryBuilder extends QueryBuilder
     /**
      * Filter by role (e.g. "Artist").
      *
-     * @param string|array<string> $role
+     * @param  string|array<string>  $role
      */
     public function role(string|array $role): static
     {
@@ -73,7 +73,7 @@ class PersonQueryBuilder extends QueryBuilder
     /**
      * Filter by culture.
      *
-     * @param string|array<string> $culture
+     * @param  string|array<string>  $culture
      */
     public function culture(string|array $culture): static
     {

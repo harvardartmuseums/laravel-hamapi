@@ -66,6 +66,7 @@ class GalleryQueryBuilder extends QueryBuilder
         if ($hasObjects) {
             return $this->minObjectCount(1);
         }
+
         return $this;
     }
 }

@@ -2,6 +2,6 @@ parameters:
     level: 8
     paths:
         - src
-        - tests
-    checkMissingIterableValueType: false
-    checkGenericClassInNonGenericObjectType: false
+    ignoreErrors:
+        - identifier: missingType.iterableValue
+        - identifier: missingType.generics

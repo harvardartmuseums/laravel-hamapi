@@ -7,7 +7,9 @@ namespace Harvardartmuseums\HamAPI\Exceptions;
 class ApiRequestException extends HamApiException
 {
     private int $statusCode;
+
     private ?string $responseBody;
+
     private ?string $requestUrl;
 
     /**
