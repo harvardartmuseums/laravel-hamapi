@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-16
+
 ### Added
 - A `ham-api-search` skill for AI agents, installed by Laravel Boost
   (`resources/boost/skills`). It explains how builder calls become API
