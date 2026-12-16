@@ -4,13 +4,8 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Facades;
 
-use Harvardartmuseums\HamAPI\DTOs\ApiResponse;
-use Harvardartmuseums\HamAPI\DTOs\Record;
-use Harvardartmuseums\HamAPI\DTOs\SimilarResults;
 use Harvardartmuseums\HamAPI\Services\Builders\ObjectQueryBuilder;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Facade;
-use Illuminate\Support\LazyCollection;
 
 /**
  * @method static ObjectQueryBuilder query()
@@ -61,19 +56,10 @@ use Illuminate\Support\LazyCollection;
  * @method static ObjectQueryBuilder keyword(string $keyword)
  * @method static ObjectQueryBuilder match(string $mode)
  * @method static ObjectQueryBuilder semantic(string $text)
- * @method static SimilarResults similar(string|int $id)
- * @method static Record find(string|int $id)
- * @method static ApiResponse get()
- * @method static array getRaw()
- * @method static LengthAwarePaginator paginate(?int $perPage = null, string $pageName = 'page', ?int $page = null)
- * @method static ?Record first()
- * @method static int count()
- * @method static ApiResponse all()
- * @method static bool exists()
- * @method static LazyCollection lazyById(int $chunkSize = 100)
- * @method static bool chunkById(int $count, callable $callback)
  * @method static ObjectQueryBuilder aggregations(array $aggregations)
  * @method static ObjectQueryBuilder search(string $query)
+ *
+ * @mixin ObjectQueryBuilder
  *
  * @see ObjectQueryBuilder
  */

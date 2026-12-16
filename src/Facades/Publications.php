@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Facades;
 
-use Harvardartmuseums\HamAPI\DTOs\ApiResponse;
-use Harvardartmuseums\HamAPI\DTOs\Record;
 use Harvardartmuseums\HamAPI\Services\Builders\PublicationQueryBuilder;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Facade;
-use Illuminate\Support\LazyCollection;
 
 /**
  * @method static PublicationQueryBuilder query()
@@ -46,18 +42,10 @@ use Illuminate\Support\LazyCollection;
  * @method static PublicationQueryBuilder keyword(string $keyword)
  * @method static PublicationQueryBuilder match(string $mode)
  * @method static PublicationQueryBuilder semantic(string $text)
- * @method static Record find(string|int $id)
- * @method static ApiResponse get()
- * @method static array getRaw()
- * @method static LengthAwarePaginator paginate(?int $perPage = null, string $pageName = 'page', ?int $page = null)
- * @method static ?Record first()
- * @method static int count()
- * @method static ApiResponse all()
- * @method static bool exists()
- * @method static LazyCollection lazyById(int $chunkSize = 100)
- * @method static bool chunkById(int $count, callable $callback)
  * @method static PublicationQueryBuilder aggregations(array $aggregations)
  * @method static PublicationQueryBuilder search(string $query)
+ *
+ * @mixin PublicationQueryBuilder
  *
  * @see PublicationQueryBuilder
  */
