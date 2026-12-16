@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+- Static analysis of facade calls. The facades' `@method` tags for terminal
+  methods (`find`, `first`, `get`, `similar`, ...) declared a plain `Record`
+  and no exceptions, so PHPStan/Larastan saw `Objects::find()` return `Record`
+  rather than `ArtObject`, and reported `catch (RecordNotFoundException)` and
+  `catch (ApiRequestException)` around facade calls as dead. Those tags are
+  replaced by `@mixin` with the builder (or `HamApiClientInterface` for the
+  `HamApi` facade), so analysers read the real signatures, generics and
+  `@throws`. The chainable builder methods keep their `@method` tags.
+- `ArtObject` declares `imagecount`, `accesslevel` and `imagepermissionlevel`.
+
 ## [2.1.0] - 2026-12-16
 
 ### Added

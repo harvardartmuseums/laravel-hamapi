@@ -4,12 +4,8 @@ declare(strict_types=1);
 
 namespace Harvardartmuseums\HamAPI\Facades;
 
-use Harvardartmuseums\HamAPI\DTOs\ApiResponse;
-use Harvardartmuseums\HamAPI\DTOs\Record;
 use Harvardartmuseums\HamAPI\Services\Builders\PersonQueryBuilder;
-use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Facade;
-use Illuminate\Support\LazyCollection;
 
 /**
  * @method static PersonQueryBuilder query()
@@ -44,18 +40,10 @@ use Illuminate\Support\LazyCollection;
  * @method static PersonQueryBuilder updatedWithin(DateInterval|string $window)
  * @method static PersonQueryBuilder usedBy(string|int $groupId)
  * @method static PersonQueryBuilder fresh()
- * @method static Record find(string|int $id)
- * @method static ApiResponse get()
- * @method static array getRaw()
- * @method static LengthAwarePaginator paginate(?int $perPage = null, string $pageName = 'page', ?int $page = null)
- * @method static ?Record first()
- * @method static int count()
- * @method static ApiResponse all()
- * @method static bool exists()
- * @method static LazyCollection lazyById(int $chunkSize = 100)
- * @method static bool chunkById(int $count, callable $callback)
  * @method static PersonQueryBuilder aggregations(array $aggregations)
  * @method static PersonQueryBuilder search(string $query)
+ *
+ * @mixin PersonQueryBuilder
  *
  * @see PersonQueryBuilder
  */

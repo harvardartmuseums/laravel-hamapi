@@ -27,6 +27,9 @@ namespace Harvardartmuseums\HamAPI\DTOs;
  * @property-read string|null $labeltext
  * @property-read string|null $url
  * @property-read string|null $primaryimageurl
+ * @property-read int|null $imagecount
+ * @property-read int|null $accesslevel
+ * @property-read int|null $imagepermissionlevel
  * @property-read array<int, array<string, mixed>>|null $images
  * @property-read array<int, array<string, mixed>>|null $people
  * @property-read array<int, array<string, mixed>>|null $colors
