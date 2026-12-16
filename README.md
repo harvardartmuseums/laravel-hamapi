@@ -315,6 +315,18 @@ into a browser or `curl`. Override this with `HAM_API_EXPOSE_KEY=true` or
 Responses are cached (including their `next`/`prev` links), so after
 changing this setting, clear the cache or wait for `cache.ttl` to expire.
 
+## AI agents
+
+The package ships a `ham-api-search` skill for [Laravel Boost](https://github.com/laravel/boost).
+It loads when an agent works on search, and explains how builder calls become
+API parameters and Elasticsearch queries. Add the package to your app's Boost
+skills with `php artisan boost:install` (or add `harvardartmuseums/laravel-hamapi`
+to `packages` in `boost.json` and run `php artisan boost:update`).
+
+For changes that need the API itself, set `HAM_COLLECTION_API_PATH` to a local
+checkout of [collection-api](https://github.com/harvardartmuseums/collection-api)
+so the agent can find it.
+
 ## Upgrading to 2.0
 
 ### From 1.x
